@@ -38,26 +38,52 @@
             <span id="badgePeriodo" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">
               Periodo: Sin cargar
             </span>
+            <span id="badgeOrigenDatos" class="text-xs font-medium px-2 py-0.5 rounded-full bg-white/15 text-rose-100">
+              Origen: Local
+            </span>
           </div>
-          <p class="text-xs text-rose-100/85">Modalidad por 3er carácter (X = No Escolarizada / Resto = Escolarizado) · Formación Básica · Movimientos</p>
+          <p class="text-xs text-rose-100/85">Consulta compartida para Jefaturas · Resumen por Jefatura · 3er car. X = No Escolarizada · Formación Básica · 80/20</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="cargarDatosEjemplo()" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-          Probar con Muestra
+        <button onclick="descargarCorteJSON()" class="text-xs font-semibold px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 transition flex items-center gap-1.5 shadow-sm" title="Genera corte_actual.json para subir a GitHub Pages y que las Jefaturas consulten sin subir archivos">
+          <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+          Descargar corte_actual.json
+        </button>
+        <button onclick="abrirModalNube()" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5" title="Publicar o leer corte desde Firebase Firestore">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          Nube (Firestore)
+        </button>
+        <button onclick="limpiarCacheLocal()" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5" title="Borra caché local del navegador">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          Limpiar Caché
         </button>
         <button onclick="abrirModalReglas()" class="text-xs font-semibold px-3 py-2 rounded-lg bg-white text-[#6B1D3A] hover:bg-rose-50 transition flex items-center gap-1.5 shadow-sm">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-          Criterios de Jefatura
+          Criterios
         </button>
       </div>
     </div>
   </header>
 
+  <!-- Aviso cuando se consulta un corte publicado (para Jefaturas) -->
+  <section id="bannerConsultaJefatura" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+    <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-indigo-950">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-indigo-700 shrink-0"></i>
+        <span>
+          <strong>Modo Consulta Institucional:</strong> Mostrando el corte publicado (<span id="fechaCortePublicado" class="font-semibold"></span>). No necesitas subir archivos de SAES.
+        </span>
+      </div>
+      <button onclick="document.getElementById('panelCargaArchivos').classList.toggle('hidden')" class="font-semibold text-indigo-800 hover:underline no-print">
+        Mostrar / ocultar panel de carga manual
+      </button>
+    </div>
+  </section>
+
   <!-- Panel de Carga de Archivos SAES -->
-  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 no-print">
+  <section id="panelCargaArchivos" class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 no-print">
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <!-- Archivo 1: Agota -->
@@ -105,15 +131,15 @@
         <!-- Opciones de reglas -->
         <div class="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-2 border-t lg:border-t-0 lg:border-l border-slate-200 pt-3 lg:pt-0 lg:pl-4">
           <label class="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1.5" title="Asigna a Formación Básica cuando Plan < 13 inicia con 1, o Plan > 19 inicia con 1 o 2">
-            <input type="checkbox" id="chkJefFormacionBasica" checked onchange="recalcularTodo()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
+            <input type="checkbox" id="chkJefFormacionBasica" checked onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
             <span>Jef. Formación Básica</span>
           </label>
           <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5" title="Omite filas con Porcentaje_eval = 20 en materias 80/20">
-            <input type="checkbox" id="chkFiltrar20" checked onchange="recalcularTodo()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
+            <input type="checkbox" id="chkFiltrar20" checked onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
             <span>Omitir reg. 20%</span>
           </label>
           <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 sm:col-span-2" title="Agrupa todos los registros de Modalidad No Escolarizada (3er carácter X) bajo una sola Jefatura">
-            <input type="checkbox" id="chkAgruparNoEsc" onchange="recalcularTodo()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
+            <input type="checkbox" id="chkAgruparNoEsc" onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
             <span>Agrupar toda Modalidad No Escolarizada en una Jefatura</span>
           </label>
         </div>
@@ -127,7 +153,7 @@
           </span>
           <span id="textoDepuracion8020">0 registros del 20% omitidos.</span>
           <span class="text-slate-400">|</span>
-          <span>Unificados: <strong>A/D</strong>, <strong>C/O</strong>, <strong>L/R</strong>, <strong>E/N</strong> · Sin palabra <strong>LICENCIATURA</strong>.</span>
+          <span>Unificados: <strong>A/D</strong>, <strong>C/O</strong>, <strong>L/R</strong>, <strong>E/N</strong> · Sin <strong>LICENCIATURA</strong>.</span>
           <span class="text-slate-400">|</span>
           <span>Modalidad: <strong>3er car. = X</strong> → No Escolarizada; resto → <strong>Escolarizado</strong>.</span>
         </div>
@@ -248,10 +274,36 @@
                class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-slate-50 border flex-1 min-w-[180px]" />
       </div>
 
-      <!-- Resumen por Jefatura -->
+      <!-- Resumen Consolidado por Jefatura -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+        <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50">
+          <h2 class="text-sm font-bold text-slate-800">Resumen Consolidado por Jefatura (Ocupabilidad General)</h2>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5">Jefatura</th>
+                <th class="px-3 py-2.5 text-right">Grupos</th>
+                <th class="px-3 py-2.5 text-right">Escolarizado</th>
+                <th class="px-3 py-2.5 text-right">No Escolarizada</th>
+                <th class="px-3 py-2.5 text-right">Cupo</th>
+                <th class="px-3 py-2.5 text-right">Inscritos</th>
+                <th class="px-3 py-2.5 text-right">Disponible</th>
+                <th class="px-3 py-2.5 text-right">% Ocup.</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyConsolidadoJefaturaOcu" class="divide-y divide-slate-100">
+              <tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Carga el reporte Agota o publica un corte para ver el consolidado.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Desglose por Modalidad, Jefatura y Plan -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80">
-          <h2 class="text-sm font-bold text-slate-800">Resumen de Ocupabilidad por Modalidad, Jefatura y Plan de Estudios</h2>
+          <h2 class="text-sm font-bold text-slate-800">Desglose por Modalidad, Jefatura y Plan de Estudios</h2>
         </div>
         <div class="overflow-x-auto custom-scrollbar">
           <table class="w-full text-xs text-left">
@@ -268,7 +320,7 @@
               </tr>
             </thead>
             <tbody id="tbodyResumenOcupabilidad" class="divide-y divide-slate-100">
-              <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Carga el reporte Agota para visualizar la ocupabilidad.</td></tr>
+              <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>
             </tbody>
           </table>
         </div>
@@ -331,10 +383,33 @@
         </div>
       </div>
 
+      <!-- Consolidado por Jefatura en Reinscripciones -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+        <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50">
+          <h2 class="text-sm font-bold text-slate-800">Resumen Consolidado por Jefatura (Matrícula Única Reinscrita)</h2>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5">Jefatura</th>
+                <th class="px-3 py-2.5 text-right bg-rose-50/70 ipn-text-guinda">Alumnos Únicos</th>
+                <th class="px-3 py-2.5 text-right">Con Form. Básica</th>
+                <th class="px-3 py-2.5 text-right">Materias Netas</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyConsolidadoJefaturaReins" class="divide-y divide-slate-100">
+              <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Desglose por Jefatura, Modalidad y Plan -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Concentrado de Reinscripciones por Jefatura, Modalidad y Plan</h2>
+            <h2 class="text-sm font-bold text-slate-800">Desglose por Jefatura, Modalidad y Plan</h2>
             <p class="text-xs text-slate-500">A/D, C/O, L/R y E/N unificados · 3er carácter X = No Escolarizada · Formación Básica · Sin duplicados 20%</p>
           </div>
           <select id="filReinsModalidad" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border no-print">
@@ -358,7 +433,7 @@
               </tr>
             </thead>
             <tbody id="tbodyReinscripciones" class="divide-y divide-slate-100">
-              <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Carga el Reporte de Horarios por Alumno para ver el concentrado.</td></tr>
+              <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>
             </tbody>
           </table>
         </div>
@@ -403,7 +478,7 @@
           <h2 class="text-sm font-bold text-slate-800">Bitácora de Movimientos: Cambios de Grupo, Altas y Bajas</h2>
           <p class="text-xs text-slate-500 mt-0.5">Compara un corte anterior contra el corte actual (ej. cambio de secuencia <code class="bg-slate-100 px-1 rounded">1OX31 → 1OX32</code> en la misma materia).</p>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap no-print">
           <button onclick="document.getElementById('inputAlumnosAnterior').click()"
                   class="text-xs font-semibold px-3 py-2 rounded-lg bg-[#6B1D3A] text-white hover:bg-[#54152D] transition flex items-center gap-1.5">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i> Cargar Corte Anterior
@@ -445,7 +520,7 @@
               </tr>
             </thead>
             <tbody id="tbodyMovimientos" class="divide-y divide-slate-100">
-              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Carga un Corte Anterior para detectar movimientos.</td></tr>
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin movimientos registrados.</td></tr>
             </tbody>
           </table>
         </div>
@@ -527,6 +602,31 @@
     </div>
   </div>
 
+  <!-- Modal Nube Firestore -->
+  <div id="modalNube" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="ipn-guinda text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="cloud" class="w-4 h-4"></i> Publicación Compartida (Firebase Firestore REST)</h3>
+        <button onclick="cerrarModalNube()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-slate-600">
+          Para que los jefes de carrera vean el corte automáticamente desde cualquier equipo sin subir archivos, puedes usar <strong>corte_actual.json</strong> en tu repositorio o indicar tu <strong>Project ID de Firestore</strong> (colección <code class="bg-slate-100 px-1 rounded">cortes_saes</code>, documento <code class="bg-slate-100 px-1 rounded">actual</code>):
+        </p>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Firebase Project ID</label>
+          <input type="text" id="inputFirestoreProjectId" placeholder="ej. control-escolar-ipn" class="w-full border-slate-300 rounded-lg px-3 py-1.5 border bg-slate-50 font-mono" />
+        </div>
+        <div id="estadoNubeMsg" class="text-slate-500"></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2">
+        <button onclick="cerrarModalNube()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">Cerrar</button>
+        <button onclick="leerCorteDesdeFirestore()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white font-semibold text-xs">Consultar Nube</button>
+        <button onclick="publicarCorteAFirestore()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs">Publicar Corte a la Nube</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let rawAgota = [];
     let rawAlumnos = [];
@@ -537,6 +637,7 @@
     let grupos8020Detectados = [];
     let resumenAlumnosGlobal = [];
     let nombreJefaturaFB = 'Jefatura de Formación Básica';
+    let timestampCorte = '';
 
     const DEFAULT_REGLAS = [
       { prefijos: ['A-', 'D-'], jefatura: 'Jefatura de Administración y Desarrollo Empresarial' },
@@ -549,7 +650,254 @@
     ];
     let reglasJefatura = JSON.parse(JSON.stringify(DEFAULT_REGLAS));
 
-    // Elimina la palabra LICENCIATURA (incluyendo "LICENCIATURA EN ") y espacios duplicados
+    // =========================================================================
+    // PERSISTENCIA LOCAL EN INDEXEDDB
+    // =========================================================================
+    const DB_NAME = 'GestionEscolarSAES_DB';
+    const STORE_NAME = 'reportes';
+
+    function abrirDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function guardarEnDB(key, value) {
+      try {
+        const db = await abrirDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(value, key);
+      } catch (e) {}
+    }
+
+    async function leerDeDB(key) {
+      try {
+        const db = await abrirDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(undefined);
+        });
+      } catch (e) { return undefined; }
+    }
+
+    async function limpiarCacheLocal() {
+      try {
+        const db = await abrirDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+      } catch (e) {}
+      rawAgota = []; rawAlumnos = []; rawAlumnosAnterior = [];
+      document.getElementById('statusAgotaTitle').textContent = 'Seleccionar archivo Agota (.xlsx / .csv)';
+      document.getElementById('statusAgotaSub').textContent = 'Cupo, Inscritos, 80/20 y Formación Básica';
+      document.getElementById('badgeAgota').textContent = 'Pendiente';
+      document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0';
+      document.getElementById('statusAlumnosTitle').textContent = 'Seleccionar Horarios por Alumno (.xlsx / .csv)';
+      document.getElementById('statusAlumnosSub').textContent = 'Depura registros del 20% automáticamente';
+      document.getElementById('badgeAlumnos').textContent = 'Pendiente';
+      document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0';
+      document.getElementById('badgeCorteAnterior').textContent = 'Corte Anterior: No cargado';
+      document.getElementById('bannerDepuracion8020').classList.add('hidden');
+      document.getElementById('bannerConsultaJefatura').classList.add('hidden');
+      document.getElementById('panelCargaArchivos').classList.remove('hidden');
+      document.getElementById('badgeOrigenDatos').textContent = 'Origen: Local';
+      recalcularTodo();
+    }
+
+    // =========================================================================
+    // PUBLICACIÓN Y CONSULTA COMPARTIDA (corte_actual.json / FIRESTORE)
+    // =========================================================================
+    function construirPaqueteCorte() {
+      return {
+        publicadoEn: new Date().toLocaleString('es-MX'),
+        prefs: {
+          chkJefFB: document.getElementById('chkJefFormacionBasica').checked,
+          chk20: document.getElementById('chkFiltrar20').checked,
+          chkNoEsc: document.getElementById('chkAgruparNoEsc').checked,
+          nombreJefaturaFB,
+          reglasJefatura
+        },
+        rawAgota,
+        rawAlumnos,
+        rawAlumnosAnterior
+      };
+    }
+
+    function descargarCorteJSON() {
+      if (rawAgota.length === 0 && rawAlumnos.length === 0) {
+        alert('Primero carga al menos un reporte SAES para generar corte_actual.json');
+        return;
+      }
+      const blob = new Blob([JSON.stringify(construirPaqueteCorte())], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'corte_actual.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function aplicarPaqueteCorte(paquete, origenEtiqueta) {
+      if (!paquete) return false;
+      if (paquete.prefs) {
+        if (typeof paquete.prefs.chkJefFB === 'boolean') document.getElementById('chkJefFormacionBasica').checked = paquete.prefs.chkJefFB;
+        if (typeof paquete.prefs.chk20 === 'boolean') document.getElementById('chkFiltrar20').checked = paquete.prefs.chk20;
+        if (typeof paquete.prefs.chkNoEsc === 'boolean') document.getElementById('chkAgruparNoEsc').checked = paquete.prefs.chkNoEsc;
+        if (paquete.prefs.nombreJefaturaFB) nombreJefaturaFB = paquete.prefs.nombreJefaturaFB;
+        if (Array.isArray(paquete.prefs.reglasJefatura)) reglasJefatura = paquete.prefs.reglasJefatura;
+      }
+      rawAgota = Array.isArray(paquete.rawAgota) ? paquete.rawAgota : [];
+      rawAlumnos = Array.isArray(paquete.rawAlumnos) ? paquete.rawAlumnos : [];
+      rawAlumnosAnterior = Array.isArray(paquete.rawAlumnosAnterior) ? paquete.rawAlumnosAnterior : [];
+      timestampCorte = paquete.publicadoEn || '';
+
+      document.getElementById('badgeOrigenDatos').textContent = `Origen: ${origenEtiqueta}`;
+      if (origenEtiqueta !== 'Local') {
+        document.getElementById('bannerConsultaJefatura').classList.remove('hidden');
+        document.getElementById('fechaCortePublicado').textContent = timestampCorte || origenEtiqueta;
+        document.getElementById('panelCargaArchivos').classList.add('hidden');
+      }
+
+      if (rawAgota.length > 0) {
+        document.getElementById('statusAgotaTitle').textContent = `Agota (${origenEtiqueta})`;
+        document.getElementById('statusAgotaSub').textContent = `${rawAgota.length.toLocaleString()} filas`;
+        document.getElementById('badgeAgota').textContent = 'Listo';
+        document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
+      }
+      if (rawAlumnos.length > 0) {
+        document.getElementById('statusAlumnosTitle').textContent = `Alumnos (${origenEtiqueta})`;
+        document.getElementById('statusAlumnosSub').textContent = `${rawAlumnos.length.toLocaleString()} registros`;
+        document.getElementById('badgeAlumnos').textContent = 'Listo';
+        document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
+      }
+      if (rawAlumnosAnterior.length > 0) {
+        document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${rawAlumnosAnterior.length.toLocaleString()} reg.`;
+      }
+
+      recalcularTodo();
+      return true;
+    }
+
+    async function inicializarDatos() {
+      const savedPrefs = await leerDeDB('prefs');
+      if (savedPrefs) {
+        if (typeof savedPrefs.chkJefFB === 'boolean') document.getElementById('chkJefFormacionBasica').checked = savedPrefs.chkJefFB;
+        if (typeof savedPrefs.chk20 === 'boolean') document.getElementById('chkFiltrar20').checked = savedPrefs.chk20;
+        if (typeof savedPrefs.chkNoEsc === 'boolean') document.getElementById('chkAgruparNoEsc').checked = savedPrefs.chkNoEsc;
+        if (savedPrefs.nombreJefaturaFB) nombreJefaturaFB = savedPrefs.nombreJefaturaFB;
+        if (Array.isArray(savedPrefs.reglasJefatura)) reglasJefatura = savedPrefs.reglasJefatura;
+        if (savedPrefs.firestoreProjectId) document.getElementById('inputFirestoreProjectId').value = savedPrefs.firestoreProjectId;
+      }
+
+      // 1. Intentar leer corte_actual.json publicado junto a index.html (ideal para Jefaturas en GitHub Pages)
+      try {
+        const resp = await fetch('./corte_actual.json', { cache: 'no-store' });
+        if (resp.ok) {
+          const jsonCorte = await resp.json();
+          if (aplicarPaqueteCorte(jsonCorte, 'corte_actual.json')) return;
+        }
+      } catch (e) {}
+
+      // 2. Si no existe corte_actual.json, restaurar caché local del navegador
+      const savedAgota = await leerDeDB('agota');
+      const savedAlumnos = await leerDeDB('alumnos');
+      const savedAnterior = await leerDeDB('anterior');
+
+      if (savedAgota && Array.isArray(savedAgota.rows) && savedAgota.rows.length > 0) {
+        rawAgota = savedAgota.rows;
+        document.getElementById('statusAgotaTitle').textContent = savedAgota.name || 'Agota (Guardado)';
+        document.getElementById('statusAgotaSub').textContent = `${rawAgota.length.toLocaleString()} filas restauradas`;
+        document.getElementById('badgeAgota').textContent = 'Guardado';
+        document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
+      }
+      if (savedAlumnos && Array.isArray(savedAlumnos.rows) && savedAlumnos.rows.length > 0) {
+        rawAlumnos = savedAlumnos.rows;
+        document.getElementById('statusAlumnosTitle').textContent = savedAlumnos.name || 'Alumnos (Guardado)';
+        document.getElementById('statusAlumnosSub').textContent = `${rawAlumnos.length.toLocaleString()} registros restaurados`;
+        document.getElementById('badgeAlumnos').textContent = 'Guardado';
+        document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
+      }
+      if (savedAnterior && Array.isArray(savedAnterior.rows) && savedAnterior.rows.length > 0) {
+        rawAlumnosAnterior = savedAnterior.rows;
+        document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${savedAnterior.name} (${rawAlumnosAnterior.length.toLocaleString()})`;
+      }
+
+      recalcularTodo();
+    }
+
+    function guardarPreferenciasYRecalcular() {
+      guardarEnDB('prefs', {
+        chkJefFB: document.getElementById('chkJefFormacionBasica').checked,
+        chk20: document.getElementById('chkFiltrar20').checked,
+        chkNoEsc: document.getElementById('chkAgruparNoEsc').checked,
+        nombreJefaturaFB,
+        reglasJefatura,
+        firestoreProjectId: document.getElementById('inputFirestoreProjectId').value.trim()
+      });
+      recalcularTodo();
+    }
+
+    function abrirModalNube() {
+      document.getElementById('modalNube').classList.remove('hidden');
+      document.getElementById('modalNube').classList.add('flex');
+    }
+    function cerrarModalNube() {
+      document.getElementById('modalNube').classList.add('hidden');
+      document.getElementById('modalNube').classList.remove('flex');
+    }
+
+    async function publicarCorteAFirestore() {
+      const pid = document.getElementById('inputFirestoreProjectId').value.trim();
+      if (!pid) { alert('Ingresa el Project ID de Firestore'); return; }
+      guardarEnDB('prefs', {
+        chkJefFB: document.getElementById('chkJefFormacionBasica').checked,
+        chk20: document.getElementById('chkFiltrar20').checked,
+        chkNoEsc: document.getElementById('chkAgruparNoEsc').checked,
+        nombreJefaturaFB, reglasJefatura, firestoreProjectId: pid
+      });
+      const payload = {
+        fields: {
+          jsonData: { stringValue: JSON.stringify(construirPaqueteCorte()) },
+          actualizado: { stringValue: new Date().toISOString() }
+        }
+      };
+      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/cortes_saes/actual`;
+      try {
+        const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        document.getElementById('estadoNubeMsg').innerHTML = '<span class="text-emerald-700 font-semibold">Corte publicado en Firestore correctamente.</span>';
+      } catch (e) {
+        document.getElementById('estadoNubeMsg').innerHTML = `<span class="text-rose-700 font-semibold">Error al publicar: ${e.message}. Verifica reglas de Firestore o usa corte_actual.json.</span>`;
+      }
+    }
+
+    async function leerCorteDesdeFirestore() {
+      const pid = document.getElementById('inputFirestoreProjectId').value.trim();
+      if (!pid) { alert('Ingresa el Project ID de Firestore'); return; }
+      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/cortes_saes/actual`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const doc = await res.json();
+        const rawStr = doc.fields?.jsonData?.stringValue;
+        if (!rawStr) throw new Error('Documento sin datos');
+        aplicarPaqueteCorte(JSON.parse(rawStr), 'Firestore');
+        cerrarModalNube();
+      } catch (e) {
+        document.getElementById('estadoNubeMsg').innerHTML = `<span class="text-rose-700 font-semibold">Error al consultar: ${e.message}</span>`;
+      }
+    }
+
+    // =========================================================================
+    // CRITERIOS DE CLASIFICACIÓN
+    // =========================================================================
     function limpiarNombreCarrera(carrera) {
       return String(carrera || '')
         .replace(/\bLICENCIATURA\s+(EN\s+)?/gi, '')
@@ -558,7 +906,7 @@
         .toUpperCase();
     }
 
-    // Modalidad: si el 3er carácter de secuencia es 'X' -> 'NO ESCOLARIZADA', lo demás -> 'ESCOLARIZADO'
+    // Si el 3er carácter de secuencia es 'X' -> 'NO ESCOLARIZADA', lo demás -> 'ESCOLARIZADO'
     function obtenerModalidad(secuencia) {
       const sec = String(secuencia || '').trim().toUpperCase();
       return (sec.length >= 3 && sec.charAt(2) === 'X') ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
@@ -618,14 +966,16 @@
         const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
         if (tipo === 'agota') {
           rawAgota = rows;
+          guardarEnDB('agota', { name: file.name, rows });
           document.getElementById('statusAgotaTitle').textContent = file.name;
-          document.getElementById('statusAgotaSub').textContent = `${rows.length.toLocaleString()} filas cargadas`;
+          document.getElementById('statusAgotaSub').textContent = `${rows.length.toLocaleString()} filas cargadas y guardadas`;
           document.getElementById('badgeAgota').textContent = 'Cargado';
           document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
         } else {
           rawAlumnos = rows;
+          guardarEnDB('alumnos', { name: file.name, rows });
           document.getElementById('statusAlumnosTitle').textContent = file.name;
-          document.getElementById('statusAlumnosSub').textContent = `${rows.length.toLocaleString()} registros cargados`;
+          document.getElementById('statusAlumnosSub').textContent = `${rows.length.toLocaleString()} registros cargados y guardados`;
           document.getElementById('badgeAlumnos').textContent = 'Cargado';
           document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
         }
@@ -640,7 +990,9 @@
       reader.onload = function (e) {
         const data = new Uint8Array(e.target.result);
         const workbook = XLSX.read(data, { type: 'array' });
-        rawAlumnosAnterior = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
+        rawAlumnosAnterior = rows;
+        guardarEnDB('anterior', { name: file.name, rows });
         document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${file.name} (${rawAlumnosAnterior.length.toLocaleString()})`;
         calcularMovimientos();
         renderMovimientos();
@@ -728,7 +1080,7 @@
       });
 
       grupos8020Detectados = Array.from(mapaGrupos8020.values());
-      if (periodoDetectado) document.getElementById('badgePeriodo').textContent = `Periodo SAES: ${periodoDetectado}`;
+      document.getElementById('badgePeriodo').textContent = periodoDetectado ? `Periodo SAES: ${periodoDetectado}` : 'Periodo: Sin cargar';
 
       if (rawAlumnos.length > 0 || rawAgota.length > 0) {
         document.getElementById('bannerDepuracion8020').classList.remove('hidden');
@@ -808,6 +1160,35 @@
       document.getElementById('kpiAgotaFB').textContent = fbCount.toLocaleString();
       document.getElementById('kpiAgotaSatCero').textContent = `${sat} / ${cer}`;
 
+      const mapJefCons = new Map();
+      filtrados.forEach(d => {
+        if (!mapJefCons.has(d.jefatura)) {
+          mapJefCons.set(d.jefatura, { jefatura: d.jefatura, grupos: 0, esc: 0, noEsc: 0, cupo: 0, inscritos: 0 });
+        }
+        const item = mapJefCons.get(d.jefatura);
+        item.grupos++;
+        if (d.modalidad === 'ESCOLARIZADO') item.esc++; else item.noEsc++;
+        item.cupo += d.cupo;
+        item.inscritos += d.inscritos;
+      });
+
+      const filasCons = Array.from(mapJefCons.values()).sort((a, b) => a.jefatura.localeCompare(b.jefatura));
+      document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = filasCons.length === 0
+        ? '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>'
+        : filasCons.map(r => {
+            const p = r.cupo > 0 ? ((r.inscritos / r.cupo) * 100).toFixed(1) : '0.0';
+            return `<tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-bold text-slate-800">${r.jefatura}</td>
+              <td class="px-3 py-2 text-right font-mono font-bold">${r.grupos.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono text-slate-600">${r.esc.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono text-indigo-700">${r.noEsc.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono">${r.cupo.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono font-bold ipn-text-guinda">${r.inscritos.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono">${(r.cupo - r.inscritos).toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono font-bold text-blue-700">${p}%</td>
+            </tr>`;
+          }).join('');
+
       const mapRes = new Map();
       filtrados.forEach(d => {
         const k = `${d.modalidad}|${d.jefatura}|${d.plan}`;
@@ -886,6 +1267,27 @@
       document.getElementById('kpiReinsFB').textContent = totFB.toLocaleString();
       document.getElementById('kpiReinsPromedio').textContent = totB > 0 ? (totM / totB).toFixed(2) : '0.00';
 
+      const mapConsReins = new Map();
+      filtrados.forEach(d => {
+        if (!mapConsReins.has(d.jefatura)) {
+          mapConsReins.set(d.jefatura, { jefatura: d.jefatura, unicos: new Set(), fb: new Set(), mat: 0 });
+        }
+        const c = mapConsReins.get(d.jefatura);
+        c.unicos.add(d.boleta);
+        if (d.formacionBasica) c.fb.add(d.boleta);
+        c.mat++;
+      });
+
+      const filasConsR = Array.from(mapConsReins.values()).sort((a, b) => a.jefatura.localeCompare(b.jefatura));
+      document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = filasConsR.length === 0
+        ? '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>'
+        : filasConsR.map(c => `<tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
+            <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${c.unicos.size.toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-mono text-amber-700">${c.fb.size.toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-mono">${c.mat.toLocaleString()}</td>
+          </tr>`).join('');
+
       const mapJef = new Map();
       filtrados.forEach(d => {
         const k = `${d.jefatura}|${d.modalidad}|${d.plan}`;
@@ -896,13 +1298,13 @@
         item.all.add(d.boleta);
         if (d.letraTurno === 'M') item.m.add(d.boleta);
         else if (d.letraTurno === 'V') item.v.add(d.boleta);
-        else if (d.letraTurno === 'X') item.x.add(d.boleta);
+        else item.x.add(d.boleta);
         item.mat++;
       });
 
       const filas = Array.from(mapJef.values()).sort((a, b) => a.modalidad.localeCompare(b.modalidad) || a.jefatura.localeCompare(b.jefatura) || a.plan.localeCompare(b.plan));
       document.getElementById('tbodyReinscripciones').innerHTML = filas.length === 0
-        ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Carga el reporte de alumnos.</td></tr>'
+        ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>'
         : filas.map(f => `<tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-semibold text-slate-800">${f.jefatura}</td>
             <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">${f.modalidad}</td>
@@ -1086,7 +1488,7 @@
         if (v) r.jefatura = v;
       });
       cerrarModalReglas();
-      recalcularTodo();
+      guardarPreferenciasYRecalcular();
     }
 
     function exportarExcelCompleto() {
@@ -1108,21 +1510,8 @@
       XLSX.writeFile(wb, `Reporte_Gestion_Escolar_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }
 
-    function cargarDatosEjemplo() {
-      rawAgota = [
-        { PERIODO_ESCOLAR: 20271, CARRERA: 'G-LICENCIATURA EN NEGOCIOS DIGITALES', PLAN_ESTUD: 20, SECUENCIA: '1GM1', MATERIA: 'G101', NOMBRE_MATERIA: 'FUNDAMENTOS DIGITALES', RFC: 'AAA010101', NOMBRE_PROFESOR: 'DOCENTE G', Porcentaje_eval: 100, CUPO: 45, INSCRITOS: 42 },
-        { PERIODO_ESCOLAR: 20271, CARRERA: 'E-NEGOCIOS INTERNACIONALES NO ESC', PLAN_ESTUD: 22, SECUENCIA: '1EX30', MATERIA: 'E101', NOMBRE_MATERIA: 'COMERCIO GLOBAL', RFC: 'BBB010101', NOMBRE_PROFESOR: 'DOCENTE E', Porcentaje_eval: 100, CUPO: 40, INSCRITOS: 30 },
-        { PERIODO_ESCOLAR: 20271, CARRERA: 'L-RELACIONES COMERCIALES NO ESC', PLAN_ESTUD: 22, SECUENCIA: '1LX30', MATERIA: 'L101', NOMBRE_MATERIA: 'MERCADOTECNIA', RFC: 'CCC010101', NOMBRE_PROFESOR: 'DOCENTE L', Porcentaje_eval: 100, CUPO: 40, INSCRITOS: 28 },
-        { PERIODO_ESCOLAR: 20271, CARRERA: 'O-CONTADOR PÚBLICO NO ESC', PLAN_ESTUD: 22, SECUENCIA: '1OX31', MATERIA: 'O101', NOMBRE_MATERIA: 'CONTABILIDAD', RFC: 'DDD010101', NOMBRE_PROFESOR: 'DOCENTE O', Porcentaje_eval: 100, CUPO: 40, INSCRITOS: 35 }
-      ];
-      rawAlumnos = [
-        { Periodo_escolar: 20271, Carrera: 'G-LICENCIATURA EN NEGOCIOS DIGITALES', Plan_estud: 20, Secuencia: '1GM1', CveMateria: 'G101', Materia: 'FUNDAMENTOS DIGITALES', RFC: 'AAA010101', Boleta: '2026400001', NombreAlumno: 'ALUMNO DIGITAL' },
-        { Periodo_escolar: 20271, Carrera: 'C-CONTADOR PÚBLICO', Plan_estud: 22, Secuencia: '2CM1', CveMateria: 'C201', Materia: 'CONTABILIDAD II', RFC: 'DDD010101', Boleta: '2026400002', NombreAlumno: 'ALUMNO CONTADOR' }
-      ];
-      recalcularTodo();
-    }
-
     lucide.createIcons();
+    inicializarDatos();
   </script>
 </body>
 </html>

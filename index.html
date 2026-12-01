@@ -308,7 +308,7 @@
         </div>
       </div>
 
-      <!-- Detalle por Grupo -->
+      <!-- Detalle por Grupo (sin columnas CARRERA ni ETAPA) -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-800">Detalle de Grupos (<span id="countDetalleOcu">0</span> registros)</h2>
@@ -320,8 +320,6 @@
               <tr>
                 <th class="px-3 py-2.5">Modalidad</th>
                 <th class="px-3 py-2.5">Jefatura</th>
-                <th class="px-3 py-2.5">Carrera</th>
-                <th class="px-3 py-2.5 text-center">Etapa</th>
                 <th class="px-3 py-2.5 text-center">Plan</th>
                 <th class="px-3 py-2.5">Secuencia</th>
                 <th class="px-3 py-2.5">Clave</th>
@@ -333,7 +331,7 @@
               </tr>
             </thead>
             <tbody id="tbodyDetalleOcupabilidad" class="divide-y divide-slate-100">
-              <tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>
+              <tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>
             </tbody>
           </table>
         </div>
@@ -421,6 +419,7 @@
         </div>
       </div>
 
+      <!-- Consulta Individual por Boleta (sin columna FORM. BÁSICA y con despliegue de horario por grupo) -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden no-print">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
           <h3 class="text-sm font-bold text-slate-800">Consulta Individual por Boleta (en sesión con archivo cargado)</h3>
@@ -432,17 +431,17 @@
                    class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-white border w-64" />
           </div>
         </div>
-        <div class="overflow-x-auto max-h-[360px] custom-scrollbar">
+        <div class="overflow-x-auto max-h-[460px] custom-scrollbar">
           <table class="w-full text-xs text-left">
-            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0 z-10">
               <tr>
                 <th class="px-3 py-2.5">Boleta</th>
                 <th class="px-3 py-2.5">Alumno</th>
                 <th class="px-3 py-2.5">Jefatura</th>
                 <th class="px-3 py-2.5 text-center">Plan</th>
-                <th class="px-3 py-2.5 text-center">Form. Básica</th>
                 <th class="px-3 py-2.5 text-center">Materias</th>
                 <th class="px-3 py-2.5">Secuencias</th>
+                <th class="px-3 py-2.5 text-center">Horario</th>
               </tr>
             </thead>
             <tbody id="tbodyAlumnos" class="divide-y divide-slate-100">
@@ -596,6 +595,7 @@
     let dataMovimientos = [];
     let grupos8020Detectados = [];
     let resumenAlumnosGlobal = [];
+    let boletasExpandidas = new Set();
     let nombreJefaturaFB = 'Jefatura de Formación Básica';
     let timestampCorte = '';
     let resumenNubeAplicado = null;
@@ -652,7 +652,7 @@
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).clear();
       } catch (e) {}
-      rawAgota = []; rawAlumnos = []; rawAlumnosAnterior = []; resumenNubeAplicado = null;
+      rawAgota = []; rawAlumnos = []; rawAlumnosAnterior = []; resumenNubeAplicado = null; boletasExpandidas.clear();
       document.getElementById('statusAgotaTitle').textContent = 'Seleccionar archivo Agota (.xlsx / .csv)';
       document.getElementById('statusAgotaSub').textContent = 'Cupo, Inscritos y Formación Básica';
       document.getElementById('badgeAgota').textContent = 'Pendiente';
@@ -1111,8 +1111,16 @@
         const cveMateria = String(normalizarColumna(r, ['CveMateria', 'MATERIA'])).trim();
         const materia = String(normalizarColumna(r, ['Materia', 'NOMBRE_MATERIA'])).trim();
         const rfc = String(normalizarColumna(r, ['RFC'])).trim();
+        const docente = String(normalizarColumna(r, ['NombreProfesor', 'NOMBRE_PROFESOR'])).trim();
         const boleta = String(normalizarColumna(r, ['Boleta'])).trim();
         const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno'])).trim();
+
+        const lunes = String(normalizarColumna(r, ['Lunes', 'LUNES'])).trim();
+        const martes = String(normalizarColumna(r, ['Martes', 'MARTES'])).trim();
+        const miercoles = String(normalizarColumna(r, ['Miercoles', 'MIERCOLES'])).trim();
+        const jueves = String(normalizarColumna(r, ['Jueves', 'JUEVES'])).trim();
+        const viernes = String(normalizarColumna(r, ['Viernes', 'VIERNES'])).trim();
+        const sabado = String(normalizarColumna(r, ['Sabado', 'SABADO'])).trim();
 
         const keyDoc = `${plan}|${secuencia}|${cveMateria}|${rfc}`;
         const keyGrupoMat = `${plan}|${secuencia}|${cveMateria}`;
@@ -1128,7 +1136,10 @@
         }
 
         const info = analizarRegistro(carrera, plan, secuencia);
-        dataAlumnosProcesada.push({ ...info, periodo, cveMateria, materia, rfc, boleta, nombreAlumno, pctEval });
+        dataAlumnosProcesada.push({
+          ...info, periodo, cveMateria, materia, rfc, docente, boleta, nombreAlumno, pctEval,
+          horario: { lunes, martes, miercoles, jueves, viernes, sabado }
+        });
       });
 
       grupos8020Detectados = Array.from(mapaGrupos8020.values());
@@ -1261,15 +1272,10 @@
           }).join('');
 
       document.getElementById('countDetalleOcu').textContent = filtrados.length.toLocaleString();
-      document.getElementById('tbodyDetalleOcupabilidad').innerHTML = filtrados.slice(0, 300).map(d => {
-        const badgeFB = d.formacionBasica
-          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">Form. Básica</span>'
-          : '<span class="text-slate-400 text-[10px]">—</span>';
-        return `<tr class="hover:bg-slate-50">
+      document.getElementById('tbodyDetalleOcupabilidad').innerHTML = filtrados.slice(0, 300).map(d => `
+        <tr class="hover:bg-slate-50">
           <td class="px-3 py-2 text-[10px] font-semibold">${d.modalidad}</td>
           <td class="px-3 py-2 font-medium text-slate-700">${d.jefatura}</td>
-          <td class="px-3 py-2 text-[11px] text-slate-600">${d.carrera}</td>
-          <td class="px-3 py-2 text-center">${badgeFB}</td>
           <td class="px-3 py-2 text-center font-mono">${d.plan}</td>
           <td class="px-3 py-2 font-mono font-bold">${d.secuencia}</td>
           <td class="px-3 py-2 font-mono">${d.materia}</td>
@@ -1278,8 +1284,14 @@
           <td class="px-3 py-2 text-right font-mono font-bold">${d.inscritos}</td>
           <td class="px-3 py-2 text-right font-mono">${d.disp}</td>
           <td class="px-3 py-2 text-right font-mono font-bold">${d.pctOcup.toFixed(0)}%</td>
-        </tr>`;
-      }).join('') || '<tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">Sin registros.</td></tr>';
+        </tr>
+      `).join('') || '<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Sin registros.</td></tr>';
+    }
+
+    function toggleHorarioBoleta(boleta) {
+      if (boletasExpandidas.has(boleta)) boletasExpandidas.delete(boleta);
+      else boletasExpandidas.add(boleta);
+      renderTablaAlumnos();
     }
 
     function renderReinscripciones() {
@@ -1293,7 +1305,7 @@
           mapBoletas.set(d.boleta, {
             boleta: d.boleta, nombreAlumno: d.nombreAlumno,
             jefaturas: new Set(), planes: new Set(), secuencias: new Set(),
-            tieneFB: false, materias: 0
+            tieneFB: false, materias: 0, detalleMaterias: []
           });
         }
         const b = mapBoletas.get(d.boleta);
@@ -1302,6 +1314,13 @@
         b.secuencias.add(d.secuencia);
         if (d.formacionBasica) b.tieneFB = true;
         b.materias++;
+        b.detalleMaterias.push({
+          secuencia: d.secuencia,
+          cveMateria: d.cveMateria,
+          materia: d.materia,
+          docente: d.docente,
+          horario: d.horario
+        });
       });
 
       resumenAlumnosGlobal = Array.from(mapBoletas.values());
@@ -1375,15 +1394,70 @@
         return true;
       });
 
-      document.getElementById('tbodyAlumnos').innerHTML = filtrados.slice(0, 200).map(a => `<tr class="hover:bg-slate-50">
-        <td class="px-3 py-2 font-mono font-bold">${a.boleta}</td>
-        <td class="px-3 py-2">${a.nombreAlumno}</td>
-        <td class="px-3 py-2 text-slate-600">${Array.from(a.jefaturas).join(' / ')}</td>
-        <td class="px-3 py-2 text-center font-mono">${Array.from(a.planes).join(', ')}</td>
-        <td class="px-3 py-2 text-center">${a.tieneFB ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">Sí</span>' : '<span class="text-slate-400 text-[10px]">No</span>'}</td>
-        <td class="px-3 py-2 text-center font-mono font-bold">${a.materias}</td>
-        <td class="px-3 py-2 font-mono text-[11px] text-slate-600">${Array.from(a.secuencias).join(', ')}</td>
-      </tr>`).join('') || '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin resultados.</td></tr>';
+      const htmlRows = [];
+      filtrados.slice(0, 120).forEach(a => {
+        const abierta = boletasExpandidas.has(a.boleta);
+        htmlRows.push(`
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-mono font-bold">${a.boleta}</td>
+            <td class="px-3 py-2 font-medium text-slate-800">${a.nombreAlumno}</td>
+            <td class="px-3 py-2 text-slate-600">${Array.from(a.jefaturas).join(' / ')}</td>
+            <td class="px-3 py-2 text-center font-mono">${Array.from(a.planes).join(', ')}</td>
+            <td class="px-3 py-2 text-center font-mono font-bold">${a.materias}</td>
+            <td class="px-3 py-2 font-mono text-[11px] text-slate-700">${Array.from(a.secuencias).join(', ')}</td>
+            <td class="px-3 py-2 text-center">
+              <button onclick="toggleHorarioBoleta('${a.boleta}')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold border ${abierta ? 'bg-[#6B1D3A] text-white border-[#6B1D3A]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
+                ${abierta ? 'Ocultar' : 'Ver materias'}
+              </button>
+            </td>
+          </tr>
+        `);
+
+        if (abierta) {
+          const porGrupo = new Map();
+          a.detalleMaterias.forEach(m => {
+            if (!porGrupo.has(m.secuencia)) porGrupo.set(m.secuencia, []);
+            porGrupo.get(m.secuencia).push(m);
+          });
+
+          const gruposHtml = Array.from(porGrupo.entries()).map(([sec, mats]) => `
+            <div class="bg-white rounded-lg border border-slate-200 p-2.5">
+              <div class="flex items-center justify-between mb-1.5 pb-1 border-b border-slate-100">
+                <span class="font-mono font-bold text-xs text-[#6B1D3A]">Grupo / Secuencia: ${sec}</span>
+                <span class="text-[11px] text-slate-500">${mats.length} materia(s)</span>
+              </div>
+              <ul class="space-y-1">
+                ${mats.map(m => {
+                  const dias = [
+                    m.horario.lunes ? `Lun ${m.horario.lunes}` : '',
+                    m.horario.martes ? `Mar ${m.horario.martes}` : '',
+                    m.horario.miercoles ? `Mié ${m.horario.miercoles}` : '',
+                    m.horario.jueves ? `Jue ${m.horario.jueves}` : '',
+                    m.horario.viernes ? `Vie ${m.horario.viernes}` : '',
+                    m.horario.sabado ? `Sáb ${m.horario.sabado}` : ''
+                  ].filter(Boolean).join(' · ');
+                  return `<li class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50 px-2 py-1 rounded">
+                    <span><strong class="font-mono text-slate-800">${m.cveMateria}</strong> — ${m.materia}</span>
+                    <span class="text-slate-500">${dias || (m.docente ? `Docente: ${m.docente}` : '')}</span>
+                  </li>`;
+                }).join('')}
+              </ul>
+            </div>
+          `).join('');
+
+          htmlRows.push(`
+            <tr class="bg-rose-50/30">
+              <td colspan="7" class="px-4 py-3">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  ${gruposHtml}
+                </div>
+              </td>
+            </tr>
+          `);
+        }
+      });
+
+      document.getElementById('tbodyAlumnos').innerHTML = htmlRows.join('') || '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin resultados.</td></tr>';
     }
 
     function prepararCorte(rows) {
@@ -1542,16 +1616,16 @@
       const wb = XLSX.utils.book_new();
       if (dataAgotaProcesada.length > 0) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dataAgotaProcesada.map(d => ({
-          Modalidad: d.modalidad, Jefatura: d.jefatura, Formacion_Basica: d.formacionBasica ? 'SI' : 'NO',
-          Carrera: d.carrera, Plan: d.plan, Secuencia: d.secuencia, Materia: d.materia,
-          Nombre_Materia: d.nombreMateria, Cupo: d.cupo, Inscritos: d.inscritos, Porcentaje_Ocup: Number(d.pctOcup.toFixed(1))
+          Modalidad: d.modalidad, Jefatura: d.jefatura, Plan: d.plan, Secuencia: d.secuencia,
+          Materia: d.materia, Nombre_Materia: d.nombreMateria, Cupo: d.cupo, Inscritos: d.inscritos,
+          Porcentaje_Ocup: Number(d.pctOcup.toFixed(1))
         }))), 'Ocupabilidad');
       }
       if (resumenAlumnosGlobal.length > 0) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumenAlumnosGlobal.map(a => ({
           Boleta: a.boleta, Alumno: a.nombreAlumno, Jefaturas: Array.from(a.jefaturas).join(' / '),
-          Planes: Array.from(a.planes).join(', '), Formacion_Basica: a.tieneFB ? 'SI' : 'NO',
-          Materias_Netas: a.materias, Secuencias: Array.from(a.secuencias).join(', ')
+          Planes: Array.from(a.planes).join(', '), Materias_Netas: a.materias,
+          Secuencias: Array.from(a.secuencias).join(', ')
         }))), 'Reinscripciones');
       }
       XLSX.writeFile(wb, `Reporte_Gestion_Escolar_${new Date().toISOString().slice(0, 10)}.xlsx`);

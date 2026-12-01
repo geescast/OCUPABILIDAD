@@ -51,7 +51,7 @@
           <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
           Descargar corte_actual.json
         </button>
-        <button onclick="abrirModalNube()" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5" title="Publicar o leer corte desde Firebase Firestore">
+        <button onclick="abrirModalNube()" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5" title="Publicar o leer resumen del corte desde Firebase Firestore">
           <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
           Nube (Firestore)
         </button>
@@ -611,7 +611,7 @@
       </div>
       <div class="p-5 space-y-3 text-xs">
         <p class="text-slate-600">
-          Para que los jefes de carrera vean el corte automáticamente desde cualquier equipo sin subir archivos, puedes usar <strong>corte_actual.json</strong> en tu repositorio o indicar tu <strong>Project ID de Firestore</strong> (colección <code class="bg-slate-100 px-1 rounded">cortes_saes</code>, documento <code class="bg-slate-100 px-1 rounded">actual</code>):
+          Publica un <strong>resumen compacto por Jefatura, Modalidad y Plan</strong> en Firestore (colección <code class="bg-slate-100 px-1 rounded">cortes_saes</code>, documento <code class="bg-slate-100 px-1 rounded">actual</code>) para evitar el límite de 1 MiB por documento[cite: 4], o usa <strong>corte_actual.json</strong> en tu repositorio.
         </p>
         <div>
           <label class="block font-bold text-slate-700 mb-1">Firebase Project ID</label>
@@ -622,7 +622,7 @@
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2">
         <button onclick="cerrarModalNube()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">Cerrar</button>
         <button onclick="leerCorteDesdeFirestore()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white font-semibold text-xs">Consultar Nube</button>
-        <button onclick="publicarCorteAFirestore()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs">Publicar Corte a la Nube</button>
+        <button onclick="publicarCorteAFirestore()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs">Publicar Resumen a la Nube</button>
       </div>
     </div>
   </div>
@@ -638,6 +638,7 @@
     let resumenAlumnosGlobal = [];
     let nombreJefaturaFB = 'Jefatura de Formación Básica';
     let timestampCorte = '';
+    let resumenNubeAplicado = null;
 
     const DEFAULT_REGLAS = [
       { prefijos: ['A-', 'D-'], jefatura: 'Jefatura de Administración y Desarrollo Empresarial' },
@@ -694,7 +695,7 @@
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).clear();
       } catch (e) {}
-      rawAgota = []; rawAlumnos = []; rawAlumnosAnterior = [];
+      rawAgota = []; rawAlumnos = []; rawAlumnosAnterior = []; resumenNubeAplicado = null;
       document.getElementById('statusAgotaTitle').textContent = 'Seleccionar archivo Agota (.xlsx / .csv)';
       document.getElementById('statusAgotaSub').textContent = 'Cupo, Inscritos, 80/20 y Formación Básica';
       document.getElementById('badgeAgota').textContent = 'Pendiente';
@@ -709,6 +710,166 @@
       document.getElementById('panelCargaArchivos').classList.remove('hidden');
       document.getElementById('badgeOrigenDatos').textContent = 'Origen: Local';
       recalcularTodo();
+    }
+
+    // =========================================================================
+    // RESUMEN COMPACTO PARA NUBE (EVITA LÍMITE DE 1 MiB POR DOCUMENTO)
+    // =========================================================================
+    function construirResumenCompacto() {
+      const periodoText = document.getElementById('badgePeriodo').textContent.replace('Periodo SAES:', '').trim();
+
+      const consOcuMap = new Map();
+      dataAgotaProcesada.forEach(d => {
+        if (!consOcuMap.has(d.jefatura)) {
+          consOcuMap.set(d.jefatura, { jefatura: d.jefatura, grupos: 0, esc: 0, noEsc: 0, cupo: 0, inscritos: 0 });
+        }
+        const item = consOcuMap.get(d.jefatura);
+        item.grupos++;
+        if (d.modalidad === 'ESCOLARIZADO') item.esc++; else item.noEsc++;
+        item.cupo += d.cupo;
+        item.inscritos += d.inscritos;
+      });
+
+      const desgloseOcuMap = new Map();
+      dataAgotaProcesada.forEach(d => {
+        const k = `${d.modalidad}|${d.jefatura}|${d.plan}`;
+        if (!desgloseOcuMap.has(k)) desgloseOcuMap.set(k, { modalidad: d.modalidad, jefatura: d.jefatura, plan: d.plan, grupos: 0, cupo: 0, inscritos: 0 });
+        const item = desgloseOcuMap.get(k);
+        item.grupos++; item.cupo += d.cupo; item.inscritos += d.inscritos;
+      });
+
+      const consReinsMap = new Map();
+      dataAlumnosProcesada.forEach(d => {
+        if (!consReinsMap.has(d.jefatura)) consReinsMap.set(d.jefatura, { jefatura: d.jefatura, unicos: new Set(), fb: new Set(), mat: 0 });
+        const c = consReinsMap.get(d.jefatura);
+        c.unicos.add(d.boleta);
+        if (d.formacionBasica) c.fb.add(d.boleta);
+        c.mat++;
+      });
+
+      const desgloseReinsMap = new Map();
+      dataAlumnosProcesada.forEach(d => {
+        const k = `${d.jefatura}|${d.modalidad}|${d.plan}`;
+        if (!desgloseReinsMap.has(k)) desgloseReinsMap.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
+        const item = desgloseReinsMap.get(k);
+        item.all.add(d.boleta);
+        if (d.letraTurno === 'M') item.m.add(d.boleta);
+        else if (d.letraTurno === 'V') item.v.add(d.boleta);
+        else if (d.letraTurno === 'X') item.x.add(d.boleta);
+        item.mat++;
+      });
+
+      return {
+        publicadoEn: new Date().toLocaleString('es-MX'),
+        periodo: periodoText,
+        kpis: {
+          grupos: dataAgotaProcesada.length,
+          cupo: dataAgotaProcesada.reduce((a, b) => a + b.cupo, 0),
+          inscritos: dataAgotaProcesada.reduce((a, b) => a + b.inscritos, 0),
+          fbGrupos: dataAgotaProcesada.filter(d => d.formacionBasica).length,
+          saturados: dataAgotaProcesada.filter(d => d.cupo > 0 && d.inscritos >= d.cupo).length,
+          ceros: dataAgotaProcesada.filter(d => d.inscritos === 0).length,
+          boletasUnicas: resumenAlumnosGlobal.length,
+          materiasNetas: dataAlumnosProcesada.length,
+          alumnosFB: resumenAlumnosGlobal.filter(x => x.tieneFB).length
+        },
+        consolidadoOcu: Array.from(consOcuMap.values()),
+        desgloseOcu: Array.from(desgloseOcuMap.values()),
+        consolidadoReins: Array.from(consReinsMap.values()).map(c => ({
+          jefatura: c.jefatura, unicos: c.unicos.size, fb: c.fb.size, mat: c.mat
+        })),
+        desgloseReins: Array.from(desgloseReinsMap.values()).map(f => ({
+          jefatura: f.jefatura, modalidad: f.modalidad, plan: f.plan,
+          m: f.m.size, v: f.v.size, x: f.x.size, all: f.all.size, mat: f.mat
+        })),
+        movimientosCount: {
+          cambios: dataMovimientos.filter(m => m.tipo === 'CAMBIO_GRUPO').length,
+          altas: dataMovimientos.filter(m => m.tipo === 'ALTA').length,
+          bajas: dataMovimientos.filter(m => m.tipo === 'BAJA').length
+        }
+      };
+    }
+
+    function aplicarResumenNube(res, origenEtiqueta) {
+      if (!res) return;
+      resumenNubeAplicado = res;
+      timestampCorte = res.publicadoEn || '';
+      document.getElementById('badgeOrigenDatos').textContent = `Origen: ${origenEtiqueta}`;
+      if (res.periodo && res.periodo !== 'Sin cargar') {
+        document.getElementById('badgePeriodo').textContent = `Periodo SAES: ${res.periodo}`;
+      }
+      document.getElementById('bannerConsultaJefatura').classList.remove('hidden');
+      document.getElementById('fechaCortePublicado').textContent = timestampCorte || origenEtiqueta;
+      document.getElementById('panelCargaArchivos').classList.add('hidden');
+
+      const k = res.kpis || {};
+      const pct = (k.cupo || 0) > 0 ? ((k.inscritos || 0) / k.cupo) * 100 : 0;
+      document.getElementById('kpiAgotaGrupos').textContent = (k.grupos || 0).toLocaleString();
+      document.getElementById('kpiAgotaCupo').textContent = (k.cupo || 0).toLocaleString();
+      document.getElementById('kpiAgotaInscritos').textContent = (k.inscritos || 0).toLocaleString();
+      document.getElementById('kpiAgotaDisp').textContent = `${((k.cupo || 0) - (k.inscritos || 0)).toLocaleString()} disponibles`;
+      document.getElementById('kpiAgotaPct').textContent = `${pct.toFixed(1)}%`;
+      document.getElementById('barAgotaPct').style.width = `${Math.min(100, pct)}%`;
+      document.getElementById('kpiAgotaFB').textContent = (k.fbGrupos || 0).toLocaleString();
+      document.getElementById('kpiAgotaSatCero').textContent = `${k.saturados || 0} / ${k.ceros || 0}`;
+
+      const totB = k.boletasUnicas || 0;
+      const totM = k.materiasNetas || 0;
+      document.getElementById('kpiReinsBoletas').textContent = totB.toLocaleString();
+      document.getElementById('kpiReinsMaterias').textContent = totM.toLocaleString();
+      document.getElementById('kpiReinsFB').textContent = (k.alumnosFB || 0).toLocaleString();
+      document.getElementById('kpiReinsPromedio').textContent = totB > 0 ? (totM / totB).toFixed(2) : '0.00';
+
+      document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = (res.consolidadoOcu || []).map(r => {
+        const p = r.cupo > 0 ? ((r.inscritos / r.cupo) * 100).toFixed(1) : '0.0';
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold text-slate-800">${r.jefatura}</td>
+          <td class="px-3 py-2 text-right font-mono font-bold">${r.grupos.toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono text-slate-600">${r.esc.toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono text-indigo-700">${r.noEsc.toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono">${r.cupo.toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono font-bold ipn-text-guinda">${r.inscritos.toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono">${(r.cupo - r.inscritos).toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono font-bold text-blue-700">${p}%</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>';
+
+      document.getElementById('tbodyResumenOcupabilidad').innerHTML = (res.desgloseOcu || []).map(r => {
+        const p = r.cupo > 0 ? ((r.inscritos / r.cupo) * 100).toFixed(1) : '0.0';
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 text-[11px] font-bold">${r.modalidad}</td>
+          <td class="px-3 py-2 font-semibold text-slate-800">${r.jefatura}</td>
+          <td class="px-3 py-2 text-center font-mono font-bold">${r.plan}</td>
+          <td class="px-3 py-2 text-right font-mono">${r.grupos}</td>
+          <td class="px-3 py-2 text-right font-mono">${r.cupo.toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono font-bold">${r.inscritos.toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono">${(r.cupo - r.inscritos).toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono font-bold text-blue-700">${p}%</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos.</td></tr>';
+
+      document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = (res.consolidadoReins || []).map(c => `<tr class="hover:bg-slate-50">
+        <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
+        <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${c.unicos.toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono text-amber-700">${c.fb.toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${c.mat.toLocaleString()}</td>
+      </tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>';
+
+      document.getElementById('tbodyReinscripciones').innerHTML = (res.desgloseReins || []).map(f => `<tr class="hover:bg-slate-50">
+        <td class="px-3 py-2 font-semibold text-slate-800">${f.jefatura}</td>
+        <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">${f.modalidad}</td>
+        <td class="px-3 py-2 text-center font-mono font-bold">${f.plan}</td>
+        <td class="px-3 py-2 text-right font-mono">${f.m.toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${f.v.toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${f.x.toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${f.all.toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${f.mat.toLocaleString()}</td>
+      </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos.</td></tr>';
+
+      const mc = res.movimientosCount || { cambios: 0, altas: 0, bajas: 0 };
+      document.getElementById('kpiMovCambios').textContent = (mc.cambios || 0).toLocaleString();
+      document.getElementById('kpiMovAltas').textContent = (mc.altas || 0).toLocaleString();
+      document.getElementById('kpiMovBajas').textContent = (mc.bajas || 0).toLocaleString();
     }
 
     // =========================================================================
@@ -796,7 +957,6 @@
         if (savedPrefs.firestoreProjectId) document.getElementById('inputFirestoreProjectId').value = savedPrefs.firestoreProjectId;
       }
 
-      // 1. Intentar leer corte_actual.json publicado junto a index.html (ideal para Jefaturas en GitHub Pages)
       try {
         const resp = await fetch('./corte_actual.json', { cache: 'no-store' });
         if (resp.ok) {
@@ -805,7 +965,6 @@
         }
       } catch (e) {}
 
-      // 2. Si no existe corte_actual.json, restaurar caché local del navegador
       const savedAgota = await leerDeDB('agota');
       const savedAlumnos = await leerDeDB('alumnos');
       const savedAnterior = await leerDeDB('anterior');
@@ -845,6 +1004,7 @@
     }
 
     function abrirModalNube() {
+      document.getElementById('estadoNubeMsg').textContent = '';
       document.getElementById('modalNube').classList.remove('hidden');
       document.getElementById('modalNube').classList.add('flex');
     }
@@ -856,15 +1016,17 @@
     async function publicarCorteAFirestore() {
       const pid = document.getElementById('inputFirestoreProjectId').value.trim();
       if (!pid) { alert('Ingresa el Project ID de Firestore'); return; }
+      if (rawAgota.length === 0 && rawAlumnos.length === 0) { alert('Primero carga al menos un reporte SAES'); return; }
       guardarEnDB('prefs', {
         chkJefFB: document.getElementById('chkJefFormacionBasica').checked,
         chk20: document.getElementById('chkFiltrar20').checked,
         chkNoEsc: document.getElementById('chkAgruparNoEsc').checked,
         nombreJefaturaFB, reglasJefatura, firestoreProjectId: pid
       });
+      const resumenCompacto = construirResumenCompacto();
       const payload = {
         fields: {
-          jsonData: { stringValue: JSON.stringify(construirPaqueteCorte()) },
+          resumenJson: { stringValue: JSON.stringify(resumenCompacto) },
           actualizado: { stringValue: new Date().toISOString() }
         }
       };
@@ -872,7 +1034,7 @@
       try {
         const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        document.getElementById('estadoNubeMsg').innerHTML = '<span class="text-emerald-700 font-semibold">Corte publicado en Firestore correctamente.</span>';
+        document.getElementById('estadoNubeMsg').innerHTML = '<span class="text-emerald-700 font-semibold">Resumen publicado en Firestore correctamente (sin exceder el límite de 1 MiB).</span>';
       } catch (e) {
         document.getElementById('estadoNubeMsg').innerHTML = `<span class="text-rose-700 font-semibold">Error al publicar: ${e.message}. Verifica reglas de Firestore o usa corte_actual.json.</span>`;
       }
@@ -886,9 +1048,14 @@
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const doc = await res.json();
-        const rawStr = doc.fields?.jsonData?.stringValue;
+        const rawStr = doc.fields?.resumenJson?.stringValue || doc.fields?.jsonData?.stringValue;
         if (!rawStr) throw new Error('Documento sin datos');
-        aplicarPaqueteCorte(JSON.parse(rawStr), 'Firestore');
+        const parsed = JSON.parse(rawStr);
+        if (parsed.consolidadoOcu) {
+          aplicarResumenNube(parsed, 'Firestore (Resumen)');
+        } else {
+          aplicarPaqueteCorte(parsed, 'Firestore');
+        }
         cerrarModalNube();
       } catch (e) {
         document.getElementById('estadoNubeMsg').innerHTML = `<span class="text-rose-700 font-semibold">Error al consultar: ${e.message}</span>`;
@@ -906,13 +1073,11 @@
         .toUpperCase();
     }
 
-    // Si el 3er carácter de secuencia es 'X' -> 'NO ESCOLARIZADA', lo demás -> 'ESCOLARIZADO'
     function obtenerModalidad(secuencia) {
       const sec = String(secuencia || '').trim().toUpperCase();
       return (sec.length >= 3 && sec.charAt(2) === 'X') ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
     }
 
-    // Formación Básica: Plan < 13 inicia con '1', o Plan > 19 inicia con '1' o '2'
     function esFormacionBasica(plan, secuencia) {
       const pNum = parseFloat(String(plan || '').trim());
       const sec = String(secuencia || '').trim().toUpperCase();
@@ -959,6 +1124,7 @@
 
     function procesarArchivo(file, tipo) {
       if (!file) return;
+      resumenNubeAplicado = null;
       const reader = new FileReader();
       reader.onload = function (e) {
         const data = new Uint8Array(e.target.result);
@@ -1096,6 +1262,9 @@
         calcularMovimientos();
         renderMovimientos();
       }
+      if (resumenNubeAplicado && rawAgota.length === 0 && rawAlumnos.length === 0) {
+        aplicarResumenNube(resumenNubeAplicado, document.getElementById('badgeOrigenDatos').textContent.replace('Origen:', '').trim());
+      }
     }
 
     function actualizarFiltros() {
@@ -1126,6 +1295,7 @@
     }
 
     function renderOcupabilidad() {
+      if (resumenNubeAplicado && rawAgota.length === 0) return;
       const mod = document.getElementById('filOcuModalidad').value;
       const fb = document.getElementById('filOcuFB').value;
       const jef = document.getElementById('filOcuJefatura').value;
@@ -1237,6 +1407,7 @@
     }
 
     function renderReinscripciones() {
+      if (resumenNubeAplicado && rawAlumnos.length === 0) return;
       const mod = document.getElementById('filReinsModalidad').value;
       const filtrados = dataAlumnosProcesada.filter(d => mod === 'TODAS' || d.modalidad === mod);
 

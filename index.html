@@ -36,10 +36,10 @@
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight">Departamento de Gestión Escolar · Control SAES</h1>
             <span id="badgePeriodo" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">
-              Periodo: Sin cargar
+              Periodo: Cargando...
             </span>
             <span id="badgeOrigenDatos" class="text-xs font-medium px-2 py-0.5 rounded-full bg-white/15 text-rose-100">
-              Origen: Local
+              Proyecto: seguimiento-reinscripciones
             </span>
           </div>
           <p class="text-xs text-rose-100/85">Consulta compartida para Jefaturas · Resumen por Jefatura · 3er car. X = No Escolarizada · Formación Básica · 80/20</p>
@@ -47,13 +47,17 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="descargarCorteJSON()" class="text-xs font-semibold px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 transition flex items-center gap-1.5 shadow-sm" title="Genera corte_actual.json para subir a GitHub Pages y que las Jefaturas consulten sin subir archivos">
-          <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
-          Descargar corte_actual.json
+        <button onclick="publicarCorteAFirestore()" class="text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition flex items-center gap-1.5 shadow-sm" title="Publica el corte actual a Firestore (requiere clave de administrador)">
+          <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+          Publicar Corte en Nube
         </button>
-        <button onclick="abrirModalNube()" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5" title="Publicar o leer resumen del corte desde Firebase Firestore">
-          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
-          Nube (Firestore)
+        <button onclick="leerCorteDesdeFirestore(true)" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5" title="Recarga el último resumen publicado en Firestore">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          Actualizar Nube
+        </button>
+        <button onclick="descargarCorteJSON()" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5" title="Descarga respaldo JSON local">
+          <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+          JSON
         </button>
         <button onclick="limpiarCacheLocal()" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5" title="Borra caché local del navegador">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -71,9 +75,9 @@
   <section id="bannerConsultaJefatura" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
     <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-indigo-950">
       <div class="flex items-center gap-2">
-        <i data-lucide="info" class="w-4 h-4 text-indigo-700 shrink-0"></i>
+        <i data-lucide="cloud-check" class="w-4 h-4 text-indigo-700 shrink-0"></i>
         <span>
-          <strong>Modo Consulta Institucional:</strong> Mostrando el corte publicado (<span id="fechaCortePublicado" class="font-semibold"></span>). No necesitas subir archivos de SAES.
+          <strong>Corte Institucional Publicado:</strong> Actualizado el <span id="fechaCortePublicado" class="font-semibold"></span>. Las Jefaturas pueden consultar sin subir archivos.
         </span>
       </div>
       <button onclick="document.getElementById('panelCargaArchivos').classList.toggle('hidden')" class="font-semibold text-indigo-800 hover:underline no-print">
@@ -294,7 +298,7 @@
               </tr>
             </thead>
             <tbody id="tbodyConsolidadoJefaturaOcu" class="divide-y divide-slate-100">
-              <tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Carga el reporte Agota o publica un corte para ver el consolidado.</td></tr>
+              <tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Cargando corte publicado...</td></tr>
             </tbody>
           </table>
         </div>
@@ -330,7 +334,7 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-800">Detalle de Grupos (<span id="countDetalleOcu">0</span> registros)</h2>
-          <span class="text-xs text-slate-500">Mostrando hasta 300 registros filtrados</span>
+          <span class="text-xs text-slate-500">Mostrando hasta 300 registros filtrados (disponible en sesión local)</span>
         </div>
         <div class="overflow-x-auto max-h-[430px] custom-scrollbar">
           <table class="w-full text-xs text-left">
@@ -441,7 +445,7 @@
 
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden no-print">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
-          <h3 class="text-sm font-bold text-slate-800">Consulta Individual por Boleta</h3>
+          <h3 class="text-sm font-bold text-slate-800">Consulta Individual por Boleta (en sesión con archivo cargado)</h3>
           <div class="flex items-center gap-2 flex-wrap">
             <select id="filAlumnoJefatura" onchange="renderTablaAlumnos()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border">
               <option value="TODAS">Jefatura: Todas</option>
@@ -464,7 +468,7 @@
               </tr>
             </thead>
             <tbody id="tbodyAlumnos" class="divide-y divide-slate-100">
-              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin datos individuales cargados en este navegador.</td></tr>
             </tbody>
           </table>
         </div>
@@ -602,32 +606,11 @@
     </div>
   </div>
 
-  <!-- Modal Nube Firestore -->
-  <div id="modalNube" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-xl w-full shadow-xl border border-slate-200 overflow-hidden">
-      <div class="ipn-guinda text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="cloud" class="w-4 h-4"></i> Publicación Compartida (Firebase Firestore REST)</h3>
-        <button onclick="cerrarModalNube()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <div class="p-5 space-y-3 text-xs">
-        <p class="text-slate-600">
-          Publica un <strong>resumen compacto por Jefatura, Modalidad y Plan</strong> en Firestore (colección <code class="bg-slate-100 px-1 rounded">cortes_saes</code>, documento <code class="bg-slate-100 px-1 rounded">actual</code>) para evitar el límite de 1 MiB por documento[cite: 4], o usa <strong>corte_actual.json</strong> en tu repositorio.
-        </p>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Firebase Project ID</label>
-          <input type="text" id="inputFirestoreProjectId" placeholder="ej. control-escolar-ipn" class="w-full border-slate-300 rounded-lg px-3 py-1.5 border bg-slate-50 font-mono" />
-        </div>
-        <div id="estadoNubeMsg" class="text-slate-500"></div>
-      </div>
-      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2">
-        <button onclick="cerrarModalNube()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">Cerrar</button>
-        <button onclick="leerCorteDesdeFirestore()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white font-semibold text-xs">Consultar Nube</button>
-        <button onclick="publicarCorteAFirestore()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs">Publicar Resumen a la Nube</button>
-      </div>
-    </div>
-  </div>
-
   <script>
+    // Project ID fijo de Firebase
+    const FIREBASE_PROJECT_ID = 'seguimiento-reinscripciones';
+    const FIRESTORE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/cortes_saes/actual`;
+
     let rawAgota = [];
     let rawAlumnos = [];
     let rawAlumnosAnterior = [];
@@ -708,12 +691,11 @@
       document.getElementById('bannerDepuracion8020').classList.add('hidden');
       document.getElementById('bannerConsultaJefatura').classList.add('hidden');
       document.getElementById('panelCargaArchivos').classList.remove('hidden');
-      document.getElementById('badgeOrigenDatos').textContent = 'Origen: Local';
       recalcularTodo();
     }
 
     // =========================================================================
-    // RESUMEN COMPACTO PARA NUBE (EVITA LÍMITE DE 1 MiB POR DOCUMENTO)
+    // RESUMEN COMPACTO PARA FIRESTORE (EVITA LÍMITE DE 1 MiB)
     // =========================================================================
     function construirResumenCompacto() {
       const periodoText = document.getElementById('badgePeriodo').textContent.replace('Periodo SAES:', '').trim();
@@ -795,7 +777,7 @@
       resumenNubeAplicado = res;
       timestampCorte = res.publicadoEn || '';
       document.getElementById('badgeOrigenDatos').textContent = `Origen: ${origenEtiqueta}`;
-      if (res.periodo && res.periodo !== 'Sin cargar') {
+      if (res.periodo && res.periodo !== 'Sin cargar' && res.periodo !== 'Cargando...') {
         document.getElementById('badgePeriodo').textContent = `Periodo SAES: ${res.periodo}`;
       }
       document.getElementById('bannerConsultaJefatura').classList.remove('hidden');
@@ -872,78 +854,65 @@
       document.getElementById('kpiMovBajas').textContent = (mc.bajas || 0).toLocaleString();
     }
 
-    // =========================================================================
-    // PUBLICACIÓN Y CONSULTA COMPARTIDA (corte_actual.json / FIRESTORE)
-    // =========================================================================
-    function construirPaqueteCorte() {
-      return {
-        publicadoEn: new Date().toLocaleString('es-MX'),
-        prefs: {
-          chkJefFB: document.getElementById('chkJefFormacionBasica').checked,
-          chk20: document.getElementById('chkFiltrar20').checked,
-          chkNoEsc: document.getElementById('chkAgruparNoEsc').checked,
-          nombreJefaturaFB,
-          reglasJefatura
-        },
-        rawAgota,
-        rawAlumnos,
-        rawAlumnosAnterior
+    async function publicarCorteAFirestore() {
+      if (rawAgota.length === 0 && rawAlumnos.length === 0) {
+        alert('Primero carga al menos un reporte SAES en el panel de carga.');
+        return;
+      }
+      const clave = prompt('Ingresa la clave de administrador para publicar el corte en Firestore:');
+      if (!clave) return;
+
+      const resumenCompacto = construirResumenCompacto();
+      const payload = {
+        fields: {
+          resumenJson: { stringValue: JSON.stringify(resumenCompacto) },
+          actualizado: { stringValue: new Date().toISOString() },
+          claveAdmin: { stringValue: clave.trim() }
+        }
       };
+
+      try {
+        const res = await fetch(FIRESTORE_DOC_URL, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        alert('Corte publicado correctamente en Firestore para todas las Jefaturas.');
+      } catch (e) {
+        alert(`Error al publicar en Firestore (${e.message}). Verifica que la clave coincida con tus reglas de Firestore.`);
+      }
+    }
+
+    async function leerCorteDesdeFirestore(mostrarAlerta = false) {
+      try {
+        const res = await fetch(FIRESTORE_DOC_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const doc = await res.json();
+        const rawStr = doc.fields?.resumenJson?.stringValue;
+        if (!rawStr) throw new Error('Documento vacío');
+        const parsed = JSON.parse(rawStr);
+        aplicarResumenNube(parsed, 'Firestore (Nube)');
+        if (mostrarAlerta) alert('Datos actualizados desde Firestore.');
+        return true;
+      } catch (e) {
+        if (mostrarAlerta) alert(`No se pudo leer desde Firestore: ${e.message}`);
+        return false;
+      }
     }
 
     function descargarCorteJSON() {
       if (rawAgota.length === 0 && rawAlumnos.length === 0) {
-        alert('Primero carga al menos un reporte SAES para generar corte_actual.json');
+        alert('Primero carga al menos un reporte SAES.');
         return;
       }
-      const blob = new Blob([JSON.stringify(construirPaqueteCorte())], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(construirResumenCompacto())], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = 'corte_actual.json';
       a.click();
       URL.revokeObjectURL(url);
-    }
-
-    function aplicarPaqueteCorte(paquete, origenEtiqueta) {
-      if (!paquete) return false;
-      if (paquete.prefs) {
-        if (typeof paquete.prefs.chkJefFB === 'boolean') document.getElementById('chkJefFormacionBasica').checked = paquete.prefs.chkJefFB;
-        if (typeof paquete.prefs.chk20 === 'boolean') document.getElementById('chkFiltrar20').checked = paquete.prefs.chk20;
-        if (typeof paquete.prefs.chkNoEsc === 'boolean') document.getElementById('chkAgruparNoEsc').checked = paquete.prefs.chkNoEsc;
-        if (paquete.prefs.nombreJefaturaFB) nombreJefaturaFB = paquete.prefs.nombreJefaturaFB;
-        if (Array.isArray(paquete.prefs.reglasJefatura)) reglasJefatura = paquete.prefs.reglasJefatura;
-      }
-      rawAgota = Array.isArray(paquete.rawAgota) ? paquete.rawAgota : [];
-      rawAlumnos = Array.isArray(paquete.rawAlumnos) ? paquete.rawAlumnos : [];
-      rawAlumnosAnterior = Array.isArray(paquete.rawAlumnosAnterior) ? paquete.rawAlumnosAnterior : [];
-      timestampCorte = paquete.publicadoEn || '';
-
-      document.getElementById('badgeOrigenDatos').textContent = `Origen: ${origenEtiqueta}`;
-      if (origenEtiqueta !== 'Local') {
-        document.getElementById('bannerConsultaJefatura').classList.remove('hidden');
-        document.getElementById('fechaCortePublicado').textContent = timestampCorte || origenEtiqueta;
-        document.getElementById('panelCargaArchivos').classList.add('hidden');
-      }
-
-      if (rawAgota.length > 0) {
-        document.getElementById('statusAgotaTitle').textContent = `Agota (${origenEtiqueta})`;
-        document.getElementById('statusAgotaSub').textContent = `${rawAgota.length.toLocaleString()} filas`;
-        document.getElementById('badgeAgota').textContent = 'Listo';
-        document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
-      }
-      if (rawAlumnos.length > 0) {
-        document.getElementById('statusAlumnosTitle').textContent = `Alumnos (${origenEtiqueta})`;
-        document.getElementById('statusAlumnosSub').textContent = `${rawAlumnos.length.toLocaleString()} registros`;
-        document.getElementById('badgeAlumnos').textContent = 'Listo';
-        document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
-      }
-      if (rawAlumnosAnterior.length > 0) {
-        document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${rawAlumnosAnterior.length.toLocaleString()} reg.`;
-      }
-
-      recalcularTodo();
-      return true;
     }
 
     async function inicializarDatos() {
@@ -954,41 +923,54 @@
         if (typeof savedPrefs.chkNoEsc === 'boolean') document.getElementById('chkAgruparNoEsc').checked = savedPrefs.chkNoEsc;
         if (savedPrefs.nombreJefaturaFB) nombreJefaturaFB = savedPrefs.nombreJefaturaFB;
         if (Array.isArray(savedPrefs.reglasJefatura)) reglasJefatura = savedPrefs.reglasJefatura;
-        if (savedPrefs.firestoreProjectId) document.getElementById('inputFirestoreProjectId').value = savedPrefs.firestoreProjectId;
       }
 
-      try {
-        const resp = await fetch('./corte_actual.json', { cache: 'no-store' });
-        if (resp.ok) {
-          const jsonCorte = await resp.json();
-          if (aplicarPaqueteCorte(jsonCorte, 'corte_actual.json')) return;
-        }
-      } catch (e) {}
-
+      // 1. Si hay archivos locales guardados en este navegador (tu sesión de administrador), restaurarlos
       const savedAgota = await leerDeDB('agota');
       const savedAlumnos = await leerDeDB('alumnos');
       const savedAnterior = await leerDeDB('anterior');
 
-      if (savedAgota && Array.isArray(savedAgota.rows) && savedAgota.rows.length > 0) {
-        rawAgota = savedAgota.rows;
-        document.getElementById('statusAgotaTitle').textContent = savedAgota.name || 'Agota (Guardado)';
-        document.getElementById('statusAgotaSub').textContent = `${rawAgota.length.toLocaleString()} filas restauradas`;
-        document.getElementById('badgeAgota').textContent = 'Guardado';
-        document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
-      }
-      if (savedAlumnos && Array.isArray(savedAlumnos.rows) && savedAlumnos.rows.length > 0) {
-        rawAlumnos = savedAlumnos.rows;
-        document.getElementById('statusAlumnosTitle').textContent = savedAlumnos.name || 'Alumnos (Guardado)';
-        document.getElementById('statusAlumnosSub').textContent = `${rawAlumnos.length.toLocaleString()} registros restaurados`;
-        document.getElementById('badgeAlumnos').textContent = 'Guardado';
-        document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
-      }
-      if (savedAnterior && Array.isArray(savedAnterior.rows) && savedAnterior.rows.length > 0) {
-        rawAlumnosAnterior = savedAnterior.rows;
-        document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${savedAnterior.name} (${rawAlumnosAnterior.length.toLocaleString()})`;
+      if ((savedAgota && savedAgota.rows?.length > 0) || (savedAlumnos && savedAlumnos.rows?.length > 0)) {
+        if (savedAgota?.rows?.length > 0) {
+          rawAgota = savedAgota.rows;
+          document.getElementById('statusAgotaTitle').textContent = savedAgota.name || 'Agota (Guardado)';
+          document.getElementById('statusAgotaSub').textContent = `${rawAgota.length.toLocaleString()} filas restauradas`;
+          document.getElementById('badgeAgota').textContent = 'Guardado';
+          document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
+        }
+        if (savedAlumnos?.rows?.length > 0) {
+          rawAlumnos = savedAlumnos.rows;
+          document.getElementById('statusAlumnosTitle').textContent = savedAlumnos.name || 'Alumnos (Guardado)';
+          document.getElementById('statusAlumnosSub').textContent = `${rawAlumnos.length.toLocaleString()} registros restaurados`;
+          document.getElementById('badgeAlumnos').textContent = 'Guardado';
+          document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
+        }
+        if (savedAnterior?.rows?.length > 0) {
+          rawAlumnosAnterior = savedAnterior.rows;
+          document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${savedAnterior.name} (${rawAlumnosAnterior.length.toLocaleString()})`;
+        }
+        recalcularTodo();
+        return;
       }
 
-      recalcularTodo();
+      // 2. Si es un jefe de carrera abriendo la página sin archivos locales, leer automáticamente Firestore
+      const cargoNube = await leerCorteDesdeFirestore(false);
+      if (cargoNube) return;
+
+      // 3. Respaldo: intentar leer corte_actual.json si existe en el servidor
+      try {
+        const resp = await fetch('./corte_actual.json', { cache: 'no-store' });
+        if (resp.ok) {
+          const jsonCorte = await resp.json();
+          if (jsonCorte.consolidadoOcu) {
+            aplicarResumenNube(jsonCorte, 'corte_actual.json');
+            return;
+          }
+        }
+      } catch (e) {}
+
+      document.getElementById('badgePeriodo').textContent = 'Periodo: Sin cargar';
+      document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Aún no hay corte publicado en Firestore. Carga los reportes SAES y pulsa "Publicar Corte en Nube".</td></tr>';
     }
 
     function guardarPreferenciasYRecalcular() {
@@ -997,69 +979,9 @@
         chk20: document.getElementById('chkFiltrar20').checked,
         chkNoEsc: document.getElementById('chkAgruparNoEsc').checked,
         nombreJefaturaFB,
-        reglasJefatura,
-        firestoreProjectId: document.getElementById('inputFirestoreProjectId').value.trim()
+        reglasJefatura
       });
       recalcularTodo();
-    }
-
-    function abrirModalNube() {
-      document.getElementById('estadoNubeMsg').textContent = '';
-      document.getElementById('modalNube').classList.remove('hidden');
-      document.getElementById('modalNube').classList.add('flex');
-    }
-    function cerrarModalNube() {
-      document.getElementById('modalNube').classList.add('hidden');
-      document.getElementById('modalNube').classList.remove('flex');
-    }
-
-    async function publicarCorteAFirestore() {
-      const pid = document.getElementById('inputFirestoreProjectId').value.trim();
-      if (!pid) { alert('Ingresa el Project ID de Firestore'); return; }
-      if (rawAgota.length === 0 && rawAlumnos.length === 0) { alert('Primero carga al menos un reporte SAES'); return; }
-      guardarEnDB('prefs', {
-        chkJefFB: document.getElementById('chkJefFormacionBasica').checked,
-        chk20: document.getElementById('chkFiltrar20').checked,
-        chkNoEsc: document.getElementById('chkAgruparNoEsc').checked,
-        nombreJefaturaFB, reglasJefatura, firestoreProjectId: pid
-      });
-      const resumenCompacto = construirResumenCompacto();
-      const payload = {
-        fields: {
-          resumenJson: { stringValue: JSON.stringify(resumenCompacto) },
-          actualizado: { stringValue: new Date().toISOString() }
-        }
-      };
-      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/cortes_saes/actual`;
-      try {
-        const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        document.getElementById('estadoNubeMsg').innerHTML = '<span class="text-emerald-700 font-semibold">Resumen publicado en Firestore correctamente (sin exceder el límite de 1 MiB).</span>';
-      } catch (e) {
-        document.getElementById('estadoNubeMsg').innerHTML = `<span class="text-rose-700 font-semibold">Error al publicar: ${e.message}. Verifica reglas de Firestore o usa corte_actual.json.</span>`;
-      }
-    }
-
-    async function leerCorteDesdeFirestore() {
-      const pid = document.getElementById('inputFirestoreProjectId').value.trim();
-      if (!pid) { alert('Ingresa el Project ID de Firestore'); return; }
-      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/cortes_saes/actual`;
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const doc = await res.json();
-        const rawStr = doc.fields?.resumenJson?.stringValue || doc.fields?.jsonData?.stringValue;
-        if (!rawStr) throw new Error('Documento sin datos');
-        const parsed = JSON.parse(rawStr);
-        if (parsed.consolidadoOcu) {
-          aplicarResumenNube(parsed, 'Firestore (Resumen)');
-        } else {
-          aplicarPaqueteCorte(parsed, 'Firestore');
-        }
-        cerrarModalNube();
-      } catch (e) {
-        document.getElementById('estadoNubeMsg').innerHTML = `<span class="text-rose-700 font-semibold">Error al consultar: ${e.message}</span>`;
-      }
     }
 
     // =========================================================================
@@ -1246,7 +1168,7 @@
       });
 
       grupos8020Detectados = Array.from(mapaGrupos8020.values());
-      document.getElementById('badgePeriodo').textContent = periodoDetectado ? `Periodo SAES: ${periodoDetectado}` : 'Periodo: Sin cargar';
+      if (periodoDetectado) document.getElementById('badgePeriodo').textContent = `Periodo SAES: ${periodoDetectado}`;
 
       if (rawAlumnos.length > 0 || rawAgota.length > 0) {
         document.getElementById('bannerDepuracion8020').classList.remove('hidden');
@@ -1261,9 +1183,6 @@
       if (rawAlumnosAnterior.length > 0) {
         calcularMovimientos();
         renderMovimientos();
-      }
-      if (resumenNubeAplicado && rawAgota.length === 0 && rawAlumnos.length === 0) {
-        aplicarResumenNube(resumenNubeAplicado, document.getElementById('badgeOrigenDatos').textContent.replace('Origen:', '').trim());
       }
     }
 

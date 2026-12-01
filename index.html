@@ -248,9 +248,9 @@
         </select>
         <select id="filOcuTurno" onchange="renderOcupabilidad()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border">
           <option value="TODOS">3er Carácter: Todos</option>
-          <option value="M">M · Matutino</option>
-          <option value="V">V · Vespertino</option>
-          <option value="X">X · No Escolarizada</option>
+          <option value="M">M matutino</option>
+          <option value="V">V vespertino</option>
+          <option value="X">X Mixto</option>
         </select>
         <input type="text" id="filOcuBuscar" oninput="renderOcupabilidad()" placeholder="Buscar secuencia, materia o docente..."
                class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-slate-50 border flex-1 min-w-[180px]" />
@@ -1358,7 +1358,7 @@
             <td class="px-3 py-2 text-center font-mono font-bold">${f.plan}</td>
             <td class="px-3 py-2 text-right font-mono">${f.m.size.toLocaleString()}</td>
             <td class="px-3 py-2 text-right font-mono">${f.v.size.toLocaleString()}</td>
-            <td class="px-3 py-2 text-right font-mono">${f.x.toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-mono">${f.x.size.toLocaleString()}</td>
             <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${f.all.size.toLocaleString()}</td>
             <td class="px-3 py-2 text-right font-mono">${f.mat.toLocaleString()}</td>
           </tr>`).join('');

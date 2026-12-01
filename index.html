@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión Escolar · Ocupabilidad, Reinscripciones y Movimientos SAES</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .ipn-guinda { background-color: #6B1D3A; }
+    .ipn-guinda-hover:hover { background-color: #54152D; }
+    .ipn-text-guinda { color: #6B1D3A; }
+    .ipn-border-guinda { border-color: #6B1D3A; }
+    .custom-scrollbar::-webkit-scrollbar { width: 7px; height: 7px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      .print-shadow-none { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra Institucional Superior -->
+  <header class="ipn-guinda text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-lg tracking-tight">
+          GE
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">Departamento de Gestión Escolar · Control SAES</h1>
+            <span id="badgePeriodo" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">
+              Periodo: Sin cargar
+            </span>
+          </div>
+          <p class="text-xs text-rose-100/85">Seguimiento de Ocupabilidad, Reinscripciones por Jefatura y Bitácora de Movimientos</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnCargarDemo" onclick="cargarDatosEjemplo()" class="text-xs font-medium px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition flex items-center gap-1.5" title="Carga una muestra realista con casos 80/20 y cambios de grupo">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          Probar con Muestra
+        </button>
+        <button onclick="abrirModalReglas()" class="text-xs font-semibold px-3 py-2 rounded-lg bg-white text-[#6B1D3A] hover:bg-rose-50 transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          Criterios de Jefatura
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Panel de Carga de Archivos SAES -->
+  <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 no-print">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- Archivo 1: Agota (Ocupabilidad) -->
+        <div class="lg:col-span-5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            1. Reporte de Horarios por Docente (Agota · Ocupabilidad)
+          </label>
+          <div id="dropAgota" onclick="document.getElementById('inputAgota').click()"
+               class="border-2 border-dashed border-slate-300 hover:border-[#6B1D3A] rounded-lg p-3 cursor-pointer transition bg-slate-50/70 hover:bg-rose-50/30 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="iconAgota" class="w-9 h-9 rounded-lg bg-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
+                <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <p id="statusAgotaTitle" class="text-sm font-semibold text-slate-700 truncate">Seleccionar archivo Agota (.xlsx / .csv)</p>
+                <p id="statusAgotaSub" class="text-xs text-slate-500 truncate">Detecta Porcentaje_eval (80/20), Cupo e Inscritos</p>
+              </div>
+            </div>
+            <span id="badgeAgota" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
+          </div>
+          <input type="file" id="inputAgota" accept=".xlsx,.xls,.csv" class="hidden" onchange="procesarArchivo(this.files[0], 'agota')" />
+        </div>
+
+        <!-- Archivo 2: Horarios por Alumno (Reinscripciones) -->
+        <div class="lg:col-span-5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            2. Reporte de Horarios por Alumno (Reinscripciones)
+          </label>
+          <div id="dropAlumnos" onclick="document.getElementById('inputAlumnos').click()"
+               class="border-2 border-dashed border-slate-300 hover:border-[#6B1D3A] rounded-lg p-3 cursor-pointer transition bg-slate-50/70 hover:bg-rose-50/30 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="iconAlumnos" class="w-9 h-9 rounded-lg bg-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <p id="statusAlumnosTitle" class="text-sm font-semibold text-slate-700 truncate">Seleccionar Horarios por Alumno (.xlsx / .csv)</p>
+                <p id="statusAlumnosSub" class="text-xs text-slate-500 truncate">Filtra automáticamente registros del 20% (80/20)</p>
+              </div>
+            </div>
+            <span id="badgeAlumnos" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
+          </div>
+          <input type="file" id="inputAlumnos" accept=".xlsx,.xls,.csv" class="hidden" onchange="procesarArchivo(this.files[0], 'alumnos')" />
+        </div>
+
+        <!-- Opciones rápidas de reglas -->
+        <div class="lg:col-span-2 flex flex-col gap-2 justify-center border-t lg:border-t-0 lg:border-l border-slate-200 pt-3 lg:pt-0 lg:pl-4">
+          <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer" title="Elimina automáticamente las filas con Porcentaje_eval = 20 en materias 80/20 para no duplicar inscripciones">
+            <span>Omitir reg. 20% (80/20)</span>
+            <input type="checkbox" id="chkFiltrar20" checked onchange="recalcularTodo()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4">
+          </label>
+          <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer" title="Define si secuencias con 'X' en carreras escolarizadas Plan 9 (ej. 4CX30, 5NX30) van a No Escolarizada">
+            <span>Secuencias 'X' a No Esc.</span>
+            <input type="checkbox" id="chkXNoEsc" onchange="recalcularTodo()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4">
+          </label>
+          <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer" title="Agrupa las carreras No Escolarizadas bajo una sola Jefatura">
+            <span>Agrupar Jef. No Esc.</span>
+            <input type="checkbox" id="chkAgruparNoEsc" onchange="recalcularTodo()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4">
+          </label>
+        </div>
+      </div>
+
+      <!-- Barra de estado de depuración 80/20 -->
+      <div id="bannerDepuracion8020" class="hidden mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-slate-600">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Depuración 80/20 activa
+          </span>
+          <span id="textoDepuracion8020">0 registros del 20% omitidos.</span>
+        </div>
+        <button onclick="cambiarTab('auditoria8020')" class="text-[#6B1D3A] font-semibold hover:underline">
+          Ver detalle de materias 80/20 omitidas →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Navegación de Módulos -->
+  <nav class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 no-print">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
+      <div class="flex flex-wrap gap-1">
+        <button onclick="cambiarTab('ocupabilidad')" id="tab-ocupabilidad"
+                class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-[#6B1D3A] text-[#6B1D3A] flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          1. Ocupabilidad (Escolarizada / No Esc.)
+        </button>
+        <button onclick="cambiarTab('reinscripciones')" id="tab-reinscripciones"
+                class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          2. Reporte de Reinscripciones por Jefatura
+        </button>
+        <button onclick="cambiarTab('movimientos')" id="tab-movimientos"
+                class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2">
+          <i data-lucide="git-compare" class="w-4 h-4"></i>
+          3. Bitácora de Movimientos (Altas / Bajas / Cambios)
+        </button>
+        <button onclick="cambiarTab('conciliacion')" id="tab-conciliacion"
+                class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2">
+          <i data-lucide="scale" class="w-4 h-4"></i>
+          4. Conciliación SAES y Auditoría 80/20
+        </button>
+      </div>
+
+      <div class="pb-2 flex items-center gap-2">
+        <button onclick="exportarExcelCompleto()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Exportar Excel Institucional (.xlsx)
+        </button>
+        <button onclick="window.print()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 text-white transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          Imprimir / PDF
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1">
+
+    <!-- =====================================================================
+         MÓDULO 1: SEGUIMIENTO DE OCUPABILIDAD (AGOTA)
+         ===================================================================== -->
+    <div id="panel-ocupabilidad" class="tab-panel space-y-5">
+      <!-- KPIs Ocupabilidad -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Grupos Ofertados</p>
+          <p id="kpiAgotaGrupos" class="text-xl font-extrabold text-slate-800 mt-1">0</p>
+          <p id="kpiAgotaGruposSub" class="text-[11px] text-slate-400 mt-0.5">Sin duplicados 80/20</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Cupo Total Ofertado</p>
+          <p id="kpiAgotaCupo" class="text-xl font-extrabold text-slate-800 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Lugares disponibles</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Lugares Ocupados</p>
+          <p id="kpiAgotaInscritos" class="text-xl font-extrabold ipn-text-guinda mt-1">0</p>
+          <p id="kpiAgotaDisp" class="text-[11px] text-slate-500 mt-0.5">0 disponibles</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">% Ocupabilidad Global</p>
+          <p id="kpiAgotaPct" class="text-xl font-extrabold text-blue-700 mt-1">0.0%</p>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full mt-1.5 overflow-hidden">
+            <div id="barAgotaPct" class="bg-blue-600 h-full rounded-full" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Grupos Saturados (≥100%)</p>
+          <p id="kpiAgotaSaturados" class="text-xl font-extrabold text-amber-600 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Sin cupo libre</p>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Grupos en Cero / Sub-ocup.</p>
+          <p id="kpiAgotaBajos" class="text-xl font-extrabold text-rose-600 mt-1">0</p>
+          <p id="kpiAgotaCeros" class="text-[11px] text-slate-400 mt-0.5">0 en cero inscritos</p>
+        </div>
+      </div>
+
+      <!-- Filtros Ocupabilidad -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-3 no-print">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+          <i data-lucide="filter" class="w-3.5 h-3.5"></i> Filtros:
+        </div>
+        <select id="filOcuModalidad" onchange="renderOcupabilidad()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border">
+          <option value="TODAS">Modalidad: Todas</option>
+          <option value="ESCOLARIZADA">Escolarizada</option>
+          <option value="NO ESCOLARIZADA">No Escolarizada</option>
+        </select>
+        <select id="filOcuJefatura" onchange="renderOcupabilidad()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border max-w-xs">
+          <option value="TODAS">Jefatura: Todas</option>
+        </select>
+        <select id="filOcuPlan" onchange="renderOcupabilidad()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border">
+          <option value="TODOS">Plan de Estudios: Todos</option>
+        </select>
+        <select id="filOcuTurno" onchange="renderOcupabilidad()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border">
+          <option value="TODOS">Turno / Letra Secuencia: Todos</option>
+          <option value="M">M · Matutino</option>
+          <option value="V">V · Vespertino</option>
+          <option value="X">X · Mixto / No Esc.</option>
+        </select>
+        <select id="filOcuEstado" onchange="renderOcupabilidad()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border">
+          <option value="TODOS">Estado Cupo: Todos</option>
+          <option value="SATURADO">Saturados (≥ 100%)</option>
+          <option value="ALTO">Alta demanda (80% - 99%)</option>
+          <option value="MEDIO">Media (50% - 79%)</option>
+          <option value="BAJO">Sub-ocupados (&lt; 50%)</option>
+          <option value="CERO">En cero (0 inscritos)</option>
+        </select>
+        <input type="text" id="filOcuBuscar" oninput="renderOcupabilidad()" placeholder="Buscar secuencia, materia o docente..."
+               class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-slate-50 border flex-1 min-w-[200px]" />
+      </div>
+
+      <!-- Resumen por Modalidad y Jefatura -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">Resumen de Ocupabilidad por Jefatura, Modalidad y Plan de Estudios</h2>
+          <span class="text-xs text-slate-500">Agrupación única por Grupo-Materia (excluye duplicados 20%)</span>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5">Modalidad</th>
+                <th class="px-3 py-2.5">Jefatura Asignada</th>
+                <th class="px-3 py-2.5">Programa / Carrera</th>
+                <th class="px-3 py-2.5 text-center">Plan</th>
+                <th class="px-3 py-2.5 text-right">Grupos</th>
+                <th class="px-3 py-2.5 text-right">Cupo</th>
+                <th class="px-3 py-2.5 text-right">Inscritos</th>
+                <th class="px-3 py-2.5 text-right">Disponible</th>
+                <th class="px-3 py-2.5 text-right">% Ocup.</th>
+                <th class="px-3 py-2.5 text-center">Saturados</th>
+                <th class="px-3 py-2.5 text-center">En Cero</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyResumenOcupabilidad" class="divide-y divide-slate-100">
+              <tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Carga el reporte Agota para visualizar la ocupabilidad.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Detalle por Grupo / Secuencia -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">Detalle de Grupos y Secuencias (<span id="countDetalleOcu">0</span> registros)</h2>
+          <span class="text-xs text-slate-500">Mostrando hasta 300 registros filtrados (exportación incluye el 100%)</span>
+        </div>
+        <div class="overflow-x-auto max-h-[460px] custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5">Jefatura</th>
+                <th class="px-3 py-2.5">Plan</th>
+                <th class="px-3 py-2.5">Secuencia</th>
+                <th class="px-3 py-2.5">Clave</th>
+                <th class="px-3 py-2.5">Unidad de Aprendizaje</th>
+                <th class="px-3 py-2.5">Docente Titular</th>
+                <th class="px-3 py-2.5 text-center">Esquema</th>
+                <th class="px-3 py-2.5 text-right">Cupo</th>
+                <th class="px-3 py-2.5 text-right">Inscritos</th>
+                <th class="px-3 py-2.5 text-right">Disp.</th>
+                <th class="px-3 py-2.5 text-right">% Ocup.</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDetalleOcupabilidad" class="divide-y divide-slate-100">
+              <tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         MÓDULO 2: REPORTE DE REINSCRIPCIONES POR JEFATURA
+         ===================================================================== -->
+    <div id="panel-reinscripciones" class="tab-panel hidden space-y-5">
+      <!-- KPIs Reinscripciones -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Matrícula Única Reinscrita</p>
+          <p id="kpiReinsBoletas" class="text-2xl font-extrabold ipn-text-guinda mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Boletas distintas en el corte</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Inscripciones a Materias (Netas)</p>
+          <p id="kpiReinsMaterias" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+          <p id="kpiReinsOmitidas20" class="text-[11px] text-emerald-600 font-medium mt-0.5">0 filas del 20% depuradas</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Carga Promedio por Alumno</p>
+          <p id="kpiReinsPromedio" class="text-2xl font-extrabold text-blue-700 mt-1">0.00</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Unidades de aprendizaje / boleta</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Alumnos en Doble Turno / Plan</p>
+          <p id="kpiReinsMixtos" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Cursan secuencias M y V o 2 planes</p>
+        </div>
+      </div>
+
+      <!-- Tabla Ejecutiva por Jefatura y Plan de Estudios -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Concentrado Oficial de Reinscripciones por Jefatura, Plan de Estudios y Turno</h2>
+            <p class="text-xs text-slate-500">Criterio aplicado: Programa Académico + Plan de Estudios + Letra de Secuencia (M / V / X)</p>
+          </div>
+          <select id="filReinsModalidad" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border no-print">
+            <option value="TODAS">Modalidad: Todas</option>
+            <option value="ESCOLARIZADA">Escolarizada</option>
+            <option value="NO ESCOLARIZADA">No Escolarizada</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5">Jefatura</th>
+                <th class="px-3 py-2.5">Modalidad</th>
+                <th class="px-3 py-2.5">Carrera</th>
+                <th class="px-3 py-2.5 text-center">Plan</th>
+                <th class="px-3 py-2.5 text-right">Matutino (M)</th>
+                <th class="px-3 py-2.5 text-right">Vespertino (V)</th>
+                <th class="px-3 py-2.5 text-right">Mixto / No Esc (X)</th>
+                <th class="px-3 py-2.5 text-right bg-rose-50/70 ipn-text-guinda">Alumnos Únicos</th>
+                <th class="px-3 py-2.5 text-right">Materias Inscritas (Netas)</th>
+                <th class="px-3 py-2.5 text-right">Prom. Mat.</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyReinscripciones" class="divide-y divide-slate-100">
+              <tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Carga el Reporte de Horarios por Alumno para generar el concentrado.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Buscador de Alumnos / Matrícula -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden no-print">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-sm font-bold text-slate-800">Consulta Individual de Alumnos Reinscritos</h3>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="filAlumnoJefatura" onchange="renderTablaAlumnos()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border">
+              <option value="TODAS">Jefatura: Todas</option>
+            </select>
+            <input type="text" id="filAlumnoBuscar" oninput="renderTablaAlumnos()" placeholder="Buscar por Boleta, Nombre o Secuencia (ej. 1OX31)..."
+                   class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-white border w-72" />
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-[380px] custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5">Boleta</th>
+                <th class="px-3 py-2.5">Nombre del Alumno</th>
+                <th class="px-3 py-2.5">Jefatura</th>
+                <th class="px-3 py-2.5 text-center">Plan</th>
+                <th class="px-3 py-2.5 text-center">Turno(s)</th>
+                <th class="px-3 py-2.5 text-center">Materias</th>
+                <th class="px-3 py-2.5">Secuencias Inscritas</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyAlumnos" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         MÓDULO 3: BITÁCORA DE MOVIMIENTOS (CAMBIOS DE GRUPO, ALTAS Y BAJAS)
+         ===================================================================== -->
+    <div id="panel-movimientos" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="git-compare" class="w-4 h-4 ipn-text-guinda"></i>
+              Comparador de Cortes SAES (Detección de Cambios de Grupo, Altas y Bajas)
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Compara un <strong>Corte Anterior (Base)</strong> contra el <strong>Corte Actual</strong> cargado arriba. Identifica si un alumno fue movido de secuencia en la misma materia (ej. <code class="bg-slate-100 px-1 rounded">1OX31 → 1OX32</code>), inscripciones nuevas o bajas de unidades de aprendizaje.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="document.getElementById('inputAlumnosAnterior').click()"
+                    class="text-xs font-semibold px-3 py-2 rounded-lg bg-[#6B1D3A] hover:bg-[#54152D] text-white transition flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              Cargar Corte Anterior (Horarios por Alumno)
+            </button>
+            <input type="file" id="inputAlumnosAnterior" accept=".xlsx,.xls,.csv" class="hidden" onchange="procesarCorteAnterior(this.files[0])" />
+            <span id="badgeCorteAnterior" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
+              Corte Anterior: No cargado
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs Movimientos -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-xl border border-blue-200 bg-blue-50/30 shadow-sm">
+          <p class="text-xs font-semibold text-blue-800">Cambios de Grupo / Secuencia</p>
+          <p id="kpiMovCambios" class="text-2xl font-extrabold text-blue-700 mt-1">0</p>
+          <p class="text-[11px] text-blue-600/80 mt-0.5">Misma Boleta + Materia, distinta Secuencia</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-emerald-200 bg-emerald-50/30 shadow-sm">
+          <p class="text-xs font-semibold text-emerald-800">Altas de Unidades / Nuevos</p>
+          <p id="kpiMovAltas" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+          <p id="kpiMovAltasSub" class="text-[11px] text-emerald-600/80 mt-0.5">0 boletas nuevas en el corte</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-rose-200 bg-rose-50/30 shadow-sm">
+          <p class="text-xs font-semibold text-rose-800">Bajas de Unidades de Aprendizaje</p>
+          <p id="kpiMovBajas" class="text-2xl font-extrabold text-rose-700 mt-1">0</p>
+          <p id="kpiMovBajasSub" class="text-[11px] text-rose-600/80 mt-0.5">0 alumnos quedaron en 0 materias</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-600">Cambios de Docente (Mismo Grupo)</p>
+          <p id="kpiMovDocente" class="text-2xl font-extrabold text-slate-700 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Reasignación de RFC en secuencia</p>
+        </div>
+      </div>
+
+      <!-- Tabla Bitácora de Movimientos -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-800">Bitácora Detallada de Movimientos Detectados (<span id="countMovimientos">0</span>)</h3>
+          <div class="flex items-center gap-2">
+            <select id="filMovTipo" onchange="renderMovimientos()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border">
+              <option value="TODOS">Tipo de Movimiento: Todos</option>
+              <option value="CAMBIO_GRUPO">Cambio de Grupo / Secuencia</option>
+              <option value="ALTA_NUEVO">Alta · Alumno Nuevo en Corte</option>
+              <option value="ALTA_MATERIA">Alta · Materia Adicional</option>
+              <option value="BAJA_MATERIA">Baja · Unidad de Aprendizaje</option>
+              <option value="BAJA_TOTAL">Baja · Alumno sin Materias</option>
+              <option value="CAMBIO_DOCENTE">Cambio de Docente</option>
+            </select>
+            <input type="text" id="filMovBuscar" oninput="renderMovimientos()" placeholder="Filtrar boleta, materia o grupo..."
+                   class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-white border w-60" />
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-[440px] custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5">Tipo Movimiento</th>
+                <th class="px-3 py-2.5">Boleta</th>
+                <th class="px-3 py-2.5">Alumno</th>
+                <th class="px-3 py-2.5">Jefatura</th>
+                <th class="px-3 py-2.5">Materia</th>
+                <th class="px-3 py-2.5">Grupo Anterior</th>
+                <th class="px-3 py-2.5">Grupo Actual</th>
+                <th class="px-3 py-2.5">Observación</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyMovimientos" class="divide-y divide-slate-100">
+              <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Carga un Corte Anterior para comparar contra el Corte Actual.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         MÓDULO 4: CONCILIACIÓN SAES Y AUDITORÍA 80/20
+         ===================================================================== -->
+    <div id="panel-conciliacion" class="tab-panel hidden space-y-5">
+      <!-- Conciliación Agota vs Horarios por Alumno -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Conciliación entre Reporte Agota vs. Horarios por Alumno</h2>
+            <p class="text-xs text-slate-500">Verifica que los lugares ocupados en Agota coincidan con las inscripciones netas por alumno (ya depurado el 20%)</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5">Jefatura</th>
+                <th class="px-3 py-2.5">Modalidad</th>
+                <th class="px-3 py-2.5 text-center">Plan</th>
+                <th class="px-3 py-2.5 text-right">Inscritos Agota</th>
+                <th class="px-3 py-2.5 text-right">Inscripciones Alumno (Netas)</th>
+                <th class="px-3 py-2.5 text-right">Diferencia</th>
+                <th class="px-3 py-2.5">Diagnóstico</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyConciliacion" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Carga ambos reportes para ejecutar la conciliación.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Auditoría de Materias 80/20 -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80">
+          <h3 class="text-sm font-bold text-slate-800">Auditoría de Unidades de Aprendizaje con Esquema 80% / 20%</h3>
+          <p class="text-xs text-slate-500">Grupos detectados en Agota con evaluación dividida entre dos docentes. El sistema conserva el registro del 80% y depura el del 20% en reinscripciones.</p>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5">Carrera</th>
+                <th class="px-3 py-2.5 text-center">Plan</th>
+                <th class="px-3 py-2.5">Secuencia</th>
+                <th class="px-3 py-2.5">Clave</th>
+                <th class="px-3 py-2.5">Unidad de Aprendizaje</th>
+                <th class="px-3 py-2.5">Docente 80% (Conservado)</th>
+                <th class="px-3 py-2.5">Docente 20% (Omitido en Reins.)</th>
+                <th class="px-3 py-2.5 text-right">Alumnos Depurados</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyAuditoria8020" class="divide-y divide-slate-100">
+              <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No se han detectado materias 80/20 aún.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal Configurable de Reglas de Jefatura -->
+  <div id="modalReglas" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="ipn-guinda text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-sm font-bold flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          Catálogo de Criterios de Jefatura por Programa, Plan y Secuencia
+        </h3>
+        <button onclick="cerrarModalReglas()" class="text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar text-xs">
+        <p class="text-slate-600 leading-relaxed">
+          El motor evalúa cada registro combinando el <strong>Prefijo de Carrera</strong>, el <strong>Plan de Estudios</strong> y el <strong>3er carácter de la Secuencia</strong> (<code class="bg-slate-100 px-1 rounded">M</code> = Matutino, <code class="bg-slate-100 px-1 rounded">V</code> = Vespertino, <code class="bg-slate-100 px-1 rounded">X</code> = No Escolarizada / Mixta). Puedes personalizar los nombres de las Jefaturas aquí:
+        </p>
+        <div id="contenedorEditorReglas" class="space-y-2.5"></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="restaurarReglasDefault()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-medium hover:bg-slate-100 text-xs">
+          Restaurar Predeterminados
+        </button>
+        <button onclick="guardarReglasModal()" class="px-4 py-1.5 rounded-lg ipn-guinda text-white font-semibold hover:bg-[#54152D] text-xs">
+          Aplicar y Recalcular
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y CATÁLOGO DE REGLAS DE JEFATURA
+    // =========================================================================
+    let rawAgota = [];
+    let rawAlumnos = [];
+    let rawAlumnosAnterior = [];
+
+    let dataAgotaProcesada = [];
+    let dataAlumnosProcesada = [];
+    let dataMovimientos = [];
+    let grupos8020Detectados = [];
+
+    const DEFAULT_REGLAS = [
+      { id: 'CP_ESC', prefijos: ['C-'], planes: 'TODOS', modalidad: 'ESCOLARIZADA', jefatura: 'Jefatura de Contador Público' },
+      { id: 'RC_ESC', prefijos: ['R-'], planes: 'TODOS', modalidad: 'ESCOLARIZADA', jefatura: 'Jefatura de Relaciones Comerciales' },
+      { id: 'NI_ESC', prefijos: ['N-'], planes: 'TODOS', modalidad: 'ESCOLARIZADA', jefatura: 'Jefatura de Negocios Internacionales' },
+      { id: 'ADE_ESC', prefijos: ['A-'], planes: 'TODOS', modalidad: 'ESCOLARIZADA', jefatura: 'Jefatura de Administración y Desarrollo Empresarial' },
+      { id: 'LND_ESC', prefijos: ['G-'], planes: 'TODOS', modalidad: 'ESCOLARIZADA', jefatura: 'Jefatura de Lic. en Negocios Digitales' },
+      { id: 'LMD_ESC', prefijos: ['M-'], planes: 'TODOS', modalidad: 'ESCOLARIZADA', jefatura: 'Jefatura de Lic. en Mercadotecnia Digital' },
+      { id: 'NO_ESC_D', prefijos: ['D-'], planes: 'TODOS', modalidad: 'NO ESCOLARIZADA', jefatura: 'No Escolarizada · Admin. y Desarrollo Empresarial' },
+      { id: 'NO_ESC_E', prefijos: ['E-'], planes: 'TODOS', modalidad: 'NO ESCOLARIZADA', jefatura: 'No Escolarizada · Negocios Internacionales' },
+      { id: 'NO_ESC_I', prefijos: ['I-'], planes: 'TODOS', modalidad: 'NO ESCOLARIZADA', jefatura: 'No Escolarizada · Comercio Internacional' },
+      { id: 'NO_ESC_L', prefijos: ['L-'], planes: 'TODOS', modalidad: 'NO ESCOLARIZADA', jefatura: 'No Escolarizada · Relaciones Comerciales' },
+      { id: 'NO_ESC_O', prefijos: ['O-'], planes: 'TODOS', modalidad: 'NO ESCOLARIZADA', jefatura: 'No Escolarizada · Contador Público' }
+    ];
+
+    let reglasJefatura = JSON.parse(JSON.stringify(DEFAULT_REGLAS));
+
+    // =========================================================================
+    // MOTOR DE CLASIFICACIÓN: MODALIDAD, TURNO, NIVEL Y JEFATURA
+    // =========================================================================
+    function analizarSecuencia(carrera, plan, secuencia) {
+      const car = String(carrera || '').trim().toUpperCase();
+      const sec = String(secuencia || '').trim().toUpperCase();
+      const pl = String(plan || '').trim();
+
+      const prefijoCarrera = car.substring(0, 2); // Ej. "C-", "O-", "A-"
+      const letraTurno = sec.length >= 3 ? sec.charAt(2) : ''; // M, V, X
+      const nivel = /^[1-9]/.test(sec) ? `Nivel ${sec.charAt(0)}` : 'Otro';
+
+      // Determinar si es carrera No Escolarizada por nombre o prefijo D-, E-, I-, L-, O-
+      const esCarreraNoEsc = car.includes('NO ESC') || ['D-', 'E-', 'I-', 'L-', 'O-'].includes(prefijoCarrera);
+      const enviarXANoEsc = document.getElementById('chkXNoEsc').checked;
+      const agruparNoEsc = document.getElementById('chkAgruparNoEsc').checked;
+
+      let modalidad = 'ESCOLARIZADA';
+      if (esCarreraNoEsc || (enviarXANoEsc && letraTurno === 'X')) {
+        modalidad = 'NO ESCOLARIZADA';
+      }
+
+      let turnoDesc = 'Otro';
+      if (letraTurno === 'M') turnoDesc = 'Matutino (M)';
+      else if (letraTurno === 'V') turnoDesc = 'Vespertino (V)';
+      else if (letraTurno === 'X') turnoDesc = 'Mixto / No Esc. (X)';
+
+      let jefatura = 'Sin Clasificar';
+      if (modalidad === 'NO ESCOLARIZADA' && agruparNoEsc) {
+        jefatura = 'Jefatura de Modalidad No Escolarizada (Polivirtual)';
+      } else if (modalidad === 'NO ESCOLARIZADA' && !esCarreraNoEsc && enviarXANoEsc && letraTurno === 'X') {
+        jefatura = 'No Escolarizada · Grupos Mixtos Plan 9 (X)';
+      } else {
+        const regla = reglasJefatura.find(r => r.prefijos.includes(prefijoCarrera));
+        jefatura = regla ? regla.jefatura : `Jefatura ${car}`;
+      }
+
+      return { modalidad, letraTurno, turnoDesc, nivel, jefatura, plan: pl, secuencia: sec, carrera: car };
+    }
+
+    // =========================================================================
+    // LECTURA DE ARCHIVOS EXCEL / CSV (SHEETJS)
+    // =========================================================================
+    function procesarArchivo(file, tipo) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheet], { defval: '' });
+
+          if (tipo === 'agota') {
+            rawAgota = rows;
+            document.getElementById('statusAgotaTitle').textContent = file.name;
+            document.getElementById('statusAgotaSub').textContent = `${rows.length.toLocaleString()} filas leídas correctamente`;
+            document.getElementById('badgeAgota').textContent = 'Cargado';
+            document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
+            document.getElementById('iconAgota').className = 'w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+          } else if (tipo === 'alumnos') {
+            rawAlumnos = rows;
+            document.getElementById('statusAlumnosTitle').textContent = file.name;
+            document.getElementById('statusAlumnosSub').textContent = `${rows.length.toLocaleString()} registros de alumno-materia`;
+            document.getElementById('badgeAlumnos').textContent = 'Cargado';
+            document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
+            document.getElementById('iconAlumnos').className = 'w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+          }
+
+          recalcularTodo();
+        } catch (err) {
+          alert('Error al leer el archivo Excel/CSV: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function procesarCorteAnterior(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
+          rawAlumnosAnterior = rows;
+          document.getElementById('badgeCorteAnterior').textContent = `Corte Anterior: ${file.name} (${rows.length.toLocaleString()} reg.)`;
+          document.getElementById('badgeCorteAnterior').className = 'text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-blue-100 text-blue-800 border border-blue-200';
+          calcularMovimientos();
+          renderMovimientos();
+        } catch (err) {
+          alert('Error al leer el Corte Anterior: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // =========================================================================
+    // PROCESAMIENTO CENTRAL Y DEPURACIÓN 80/20
+    // =========================================================================
+    function normalizarColumna(row, posibles) {
+      for (const p of posibles) {
+        if (row[p] !== undefined) return row[p];
+        const foundKey = Object.keys(row).find(k => k.trim().toLowerCase() === p.toLowerCase());
+        if (foundKey !== undefined) return row[foundKey];
+      }
+      return '';
+    }
+
+    function recalcularTodo() {
+      const filtrar20 = document.getElementById('chkFiltrar20').checked;
+      const mapaPctAgota = new Map(); // Key: PLAN|SECUENCIA|MATERIA|RFC -> Porcentaje_eval
+      const mapaGrupos8020 = new Map(); // Key: PLAN|SECUENCIA|MATERIA -> { info80, info20, alumnosOmitidos }
+
+      // 1. Procesar Agota (Ocupabilidad)
+      dataAgotaProcesada = [];
+      const gruposVistosAgota = new Set();
+      let periodoDetectado = '';
+
+      rawAgota.forEach(r => {
+        const periodo = String(normalizarColumna(r, ['PERIODO_ESCOLAR', 'Periodo_escolar'])).trim();
+        if (periodo && !periodoDetectado) periodoDetectado = periodo;
+
+        const carrera = String(normalizarColumna(r, ['CARRERA', 'Carrera'])).trim();
+        const plan = String(normalizarColumna(r, ['PLAN_ESTUD', 'Plan_estud'])).trim();
+        const secuencia = String(normalizarColumna(r, ['SECUENCIA', 'Secuencia'])).trim();
+        const materia = String(normalizarColumna(r, ['MATERIA', 'CveMateria'])).trim();
+        const nombreMateria = String(normalizarColumna(r, ['NOMBRE_MATERIA', 'Materia'])).trim();
+        const rfc = String(normalizarColumna(r, ['RFC'])).trim();
+        const docente = String(normalizarColumna(r, ['NOMBRE_PROFESOR', 'NombreProfesor'])).trim();
+        const pctEval = Number(normalizarColumna(r, ['Porcentaje_eval']) || 100);
+        const cupo = Number(normalizarColumna(r, ['CUPO']) || 0);
+        const inscritos = Number(normalizarColumna(r, ['INSCRITOS']) || 0);
+
+        const keyDoc = `${plan}|${secuencia}|${materia}|${rfc}`;
+        mapaPctAgota.set(keyDoc, pctEval);
+
+        const keyGrupoMat = `${carrera}|${plan}|${secuencia}|${materia}`;
+        if (pctEval !== 100) {
+          if (!mapaGrupos8020.has(keyGrupoMat)) {
+            mapaGrupos8020.set(keyGrupoMat, {
+              carrera, plan, secuencia, materia, nombreMateria,
+              docente80: '', rfc80: '', docente20: '', rfc20: '', alumnosOmitidos: 0
+            });
+          }
+          const g8020 = mapaGrupos8020.get(keyGrupoMat);
+          if (pctEval === 80) { g8020.docente80 = docente; g8020.rfc80 = rfc; }
+          if (pctEval === 20) { g8020.docente20 = docente; g8020.rfc20 = rfc; }
+        }
+
+        // En Agota, si una materia es 80/20 aparece dos veces con el mismo CUPO e INSCRITOS.
+        // Para ocupabilidad física del grupo, tomamos el registro del 80% (o el primero si no hay 80) y evitamos duplicar el cupo.
+        if (pctEval === 20 && filtrar20) return;
+        if (filtrar20 && gruposVistosAgota.has(keyGrupoMat)) return;
+        gruposVistosAgota.add(keyGrupoMat);
+
+        const clasif = analizarSecuencia(carrera, plan, secuencia);
+        const disp = cupo - inscritos;
+        const pctOcup = cupo > 0 ? (inscritos / cupo) * 100 : 0;
+
+        dataAgotaProcesada.push({
+          ...clasif,
+          periodo, materia, nombreMateria, rfc, docente, pctEval,
+          cupo, inscritos, disp, pctOcup
+        });
+      });
+
+      // 2. Procesar Alumnos (Reinscripciones) con depuración del 20%
+      dataAlumnosProcesada = [];
+      let totalOmitidos20 = 0;
+      const llavesAlumnoMatSecVistas = new Set(); // Respaldo si no se cargó Agota
+
+      rawAlumnos.forEach(r => {
+        const periodo = String(normalizarColumna(r, ['Periodo_escolar', 'PERIODO_ESCOLAR'])).trim();
+        if (periodo && !periodoDetectado) periodoDetectado = periodo;
+
+        const carrera = String(normalizarColumna(r, ['Carrera', 'CARRERA'])).trim();
+        const plan = String(normalizarColumna(r, ['Plan_estud', 'PLAN_ESTUD'])).trim();
+        const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim();
+        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'MATERIA'])).trim();
+        const materia = String(normalizarColumna(r, ['Materia', 'NOMBRE_MATERIA'])).trim();
+        const rfc = String(normalizarColumna(r, ['RFC'])).trim();
+        const docente = String(normalizarColumna(r, ['NombreProfesor', 'NOMBRE_PROFESOR'])).trim();
+        const boleta = String(normalizarColumna(r, ['Boleta'])).trim();
+        const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno'])).trim();
+
+        const keyDoc = `${plan}|${secuencia}|${cveMateria}|${rfc}`;
+        const keyGrupoMat = `${carrera}|${plan}|${secuencia}|${cveMateria}`;
+        const keyAlumnoMatSec = `${boleta}|${cveMateria}|${secuencia}`;
+
+        let pctEval = mapaPctAgota.has(keyDoc) ? mapaPctAgota.get(keyDoc) : null;
+
+        // Respaldo inteligente: si no se cargó Agota pero la llave Boleta+Materia+Secuencia ya apareció, es la segunda parte (20%)
+        if (pctEval === null) {
+          if (llavesAlumnoMatSecVistas.has(keyAlumnoMatSec)) {
+            pctEval = 20;
+          } else {
+            pctEval = 100;
+          }
+        }
+        llavesAlumnoMatSecVistas.add(keyAlumnoMatSec);
+
+        if (filtrar20 && pctEval === 20) {
+          totalOmitidos20++;
+          if (mapaGrupos8020.has(keyGrupoMat)) {
+            mapaGrupos8020.get(keyGrupoMat).alumnosOmitidos++;
+          }
+          return;
+        }
+
+        const clasif = analizarSecuencia(carrera, plan, secuencia);
+        dataAlumnosProcesada.push({
+          ...clasif,
+          periodo, cveMateria, materia, rfc, docente, boleta, nombreAlumno, pctEval
+        });
+      });
+
+      grupos8020Detectados = Array.from(mapaGrupos8020.values());
+
+      if (periodoDetectado) {
+        document.getElementById('badgePeriodo').textContent = `Periodo SAES: ${periodoDetectado}`;
+      }
+
+      // Banner de depuración 80/20
+      const banner8020 = document.getElementById('bannerDepuracion8020');
+      if (rawAlumnos.length > 0 || rawAgota.length > 0) {
+        banner8020.classList.remove('hidden');
+        document.getElementById('textoDepuracion8020').textContent = filtrar20
+          ? `${totalOmitidos20.toLocaleString()} registros duplicados del 20% omitidos en Reinscripciones (${dataAlumnosProcesada.length.toLocaleString()} inscripciones netas).`
+          : `Filtro 20% desactivado: mostrando ${rawAlumnos.length.toLocaleString()} registros brutos.`;
+      }
+
+      document.getElementById('kpiReinsOmitidas20').textContent = `${totalOmitidos20.toLocaleString()} filas del 20% depuradas`;
+
+      actualizarSelectoresFiltros();
+      renderOcupabilidad();
+      renderReinscripciones();
+      renderConciliacion();
+      if (rawAlumnosAnterior.length > 0) {
+        calcularMovimientos();
+        renderMovimientos();
+      }
+    }
+
+    function actualizarSelectoresFiltros() {
+      const jefaturas = new Set([
+        ...dataAgotaProcesada.map(d => d.jefatura),
+        ...dataAlumnosProcesada.map(d => d.jefatura)
+      ]);
+      const planes = new Set([
+        ...dataAgotaProcesada.map(d => d.plan),
+        ...dataAlumnosProcesada.map(d => d.plan)
+      ]);
+
+      const selOcuJef = document.getElementById('filOcuJefatura');
+      const valOcuJef = selOcuJef.value;
+      selOcuJef.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' +
+        Array.from(jefaturas).sort().map(j => `<option value="${j}">${j}</option>`).join('');
+      if (Array.from(jefaturas).includes(valOcuJef)) selOcuJef.value = valOcuJef;
+
+      const selAluJef = document.getElementById('filAlumnoJefatura');
+      const valAluJef = selAluJef.value;
+      selAluJef.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' +
+        Array.from(jefaturas).sort().map(j => `<option value="${j}">${j}</option>`).join('');
+      if (Array.from(jefaturas).includes(valAluJef)) selAluJef.value = valAluJef;
+
+      const selPlan = document.getElementById('filOcuPlan');
+      const valPlan = selPlan.value;
+      selPlan.innerHTML = '<option value="TODOS">Plan de Estudios: Todos</option>' +
+        Array.from(planes).sort((a, b) => Number(a) - Number(b)).map(p => `<option value="${p}">Plan ${p}</option>`).join('');
+      if (Array.from(planes).includes(valPlan)) selPlan.value = valPlan;
+    }
+
+    // =========================================================================
+    // RENDERIZADO MÓDULO 1: OCUPABILIDAD
+    // =========================================================================
+    function renderOcupabilidad() {
+      const mod = document.getElementById('filOcuModalidad').value;
+      const jef = document.getElementById('filOcuJefatura').value;
+      const plan = document.getElementById('filOcuPlan').value;
+      const turno = document.getElementById('filOcuTurno').value;
+      const estado = document.getElementById('filOcuEstado').value;
+      const q = document.getElementById('filOcuBuscar').value.trim().toLowerCase();
+
+      const filtrados = dataAgotaProcesada.filter(d => {
+        if (mod !== 'TODAS' && d.modalidad !== mod) return false;
+        if (jef !== 'TODAS' && d.jefatura !== jef) return false;
+        if (plan !== 'TODOS' && d.plan !== plan) return false;
+        if (turno !== 'TODOS' && d.letraTurno !== turno) return false;
+        if (estado === 'SATURADO' && d.pctOcup < 100) return false;
+        if (estado === 'ALTO' && (d.pctOcup < 80 || d.pctOcup >= 100)) return false;
+        if (estado === 'MEDIO' && (d.pctOcup < 50 || d.pctOcup >= 80)) return false;
+        if (estado === 'BAJO' && (d.pctOcup >= 50 || d.inscritos === 0)) return false;
+        if (estado === 'CERO' && d.inscritos !== 0) return false;
+        if (q && !(
+          d.secuencia.toLowerCase().includes(q) ||
+          d.materia.toLowerCase().includes(q) ||
+          d.nombreMateria.toLowerCase().includes(q) ||
+          d.docente.toLowerCase().includes(q)
+        )) return false;
+        return true;
+      });
+
+      // KPIs
+      const totalGrupos = filtrados.length;
+      const totalCupo = filtrados.reduce((acc, x) => acc + x.cupo, 0);
+      const totalIns = filtrados.reduce((acc, x) => acc + x.inscritos, 0);
+      const totalDisp = totalCupo - totalIns;
+      const pctGlobal = totalCupo > 0 ? (totalIns / totalCupo) * 100 : 0;
+      const saturados = filtrados.filter(x => x.cupo > 0 && x.inscritos >= x.cupo).length;
+      const ceros = filtrados.filter(x => x.inscritos === 0).length;
+      const subOcup = filtrados.filter(x => x.pctOcup < 50).length;
+
+      document.getElementById('kpiAgotaGrupos').textContent = totalGrupos.toLocaleString();
+      document.getElementById('kpiAgotaCupo').textContent = totalCupo.toLocaleString();
+      document.getElementById('kpiAgotaInscritos').textContent = totalIns.toLocaleString();
+      document.getElementById('kpiAgotaDisp').textContent = `${totalDisp.toLocaleString()} disponibles`;
+      document.getElementById('kpiAgotaPct').textContent = `${pctGlobal.toFixed(1)}%`;
+      document.getElementById('barAgotaPct').style.width = `${Math.min(100, pctGlobal)}%`;
+      document.getElementById('kpiAgotaSaturados').textContent = saturados.toLocaleString();
+      document.getElementById('kpiAgotaBajos').textContent = subOcup.toLocaleString();
+      document.getElementById('kpiAgotaCeros').textContent = `${ceros.toLocaleString()} en cero inscritos`;
+
+      // Tabla Resumen agrupada por Modalidad + Jefatura + Carrera + Plan
+      const mapRes = new Map();
+      filtrados.forEach(d => {
+        const k = `${d.modalidad}|${d.jefatura}|${d.carrera}|${d.plan}`;
+        if (!mapRes.has(k)) {
+          mapRes.set(k, {
+            modalidad: d.modalidad, jefatura: d.jefatura, carrera: d.carrera, plan: d.plan,
+            grupos: 0, cupo: 0, inscritos: 0, saturados: 0, ceros: 0
+          });
+        }
+        const item = mapRes.get(k);
+        item.grupos++;
+        item.cupo += d.cupo;
+        item.inscritos += d.inscritos;
+        if (d.cupo > 0 && d.inscritos >= d.cupo) item.saturados++;
+        if (d.inscritos === 0) item.ceros++;
+      });
+
+      const tbodyRes = document.getElementById('tbodyResumenOcupabilidad');
+      const filasRes = Array.from(mapRes.values()).sort((a, b) => a.modalidad.localeCompare(b.modalidad) || a.jefatura.localeCompare(b.jefatura) || a.plan.localeCompare(b.plan));
+
+      if (filasRes.length === 0) {
+        tbodyRes.innerHTML = '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">No hay registros que coincidan con los filtros seleccionados.</td></tr>';
+      } else {
+        tbodyRes.innerHTML = filasRes.map(r => {
+          const disp = r.cupo - r.inscritos;
+          const pct = r.cupo > 0 ? (r.inscritos / r.cupo) * 100 : 0;
+          const badgeMod = r.modalidad === 'ESCOLARIZADA'
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-[#6B1D3A]">ESCOLARIZADA</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">NO ESCOLARIZADA</span>';
+          const colorPct = pct >= 90 ? 'text-emerald-700 font-bold' : pct >= 50 ? 'text-blue-700 font-semibold' : 'text-rose-600 font-semibold';
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2">${badgeMod}</td>
+              <td class="px-3 py-2 font-semibold text-slate-800">${r.jefatura}</td>
+              <td class="px-3 py-2 text-slate-600">${r.carrera}</td>
+              <td class="px-3 py-2 text-center font-mono font-bold">${r.plan}</td>
+              <td class="px-3 py-2 text-right font-mono">${r.grupos.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono">${r.cupo.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono font-bold text-slate-800">${r.inscritos.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono text-slate-600">${disp.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono ${colorPct}">${pct.toFixed(1)}%</td>
+              <td class="px-3 py-2 text-center font-mono">${r.saturados}</td>
+              <td class="px-3 py-2 text-center font-mono">${r.ceros}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Tabla Detalle Grupos
+      document.getElementById('countDetalleOcu').textContent = filtrados.length.toLocaleString();
+      const tbodyDet = document.getElementById('tbodyDetalleOcupabilidad');
+      const sliceDet = filtrados.slice(0, 300);
+      if (sliceDet.length === 0) {
+        tbodyDet.innerHTML = '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Sin registros para mostrar.</td></tr>';
+      } else {
+        tbodyDet.innerHTML = sliceDet.map(d => {
+          const esqBadge = d.pctEval === 80
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">80/20</span>'
+            : '<span class="text-slate-400 text-[11px]">100%</span>';
+          const pctBadge = d.pctOcup >= 100
+            ? 'bg-amber-100 text-amber-800'
+            : d.pctOcup >= 75 ? 'bg-emerald-100 text-emerald-800'
+            : d.inscritos === 0 ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-800';
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-medium text-slate-700">${d.jefatura}</td>
+              <td class="px-3 py-2 font-mono text-center">${d.plan}</td>
+              <td class="px-3 py-2 font-mono font-bold text-slate-900">${d.secuencia}</td>
+              <td class="px-3 py-2 font-mono text-slate-600">${d.materia}</td>
+              <td class="px-3 py-2 text-slate-800">${d.nombreMateria}</td>
+              <td class="px-3 py-2 text-slate-600 truncate max-w-[180px]" title="${d.docente}">${d.docente}</td>
+              <td class="px-3 py-2 text-center">${esqBadge}</td>
+              <td class="px-3 py-2 text-right font-mono">${d.cupo}</td>
+              <td class="px-3 py-2 text-right font-mono font-bold">${d.inscritos}</td>
+              <td class="px-3 py-2 text-right font-mono">${d.disp}</td>
+              <td class="px-3 py-2 text-right">
+                <span class="px-2 py-0.5 rounded-full font-mono font-bold text-[11px] ${pctBadge}">${d.pctOcup.toFixed(0)}%</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO MÓDULO 2: REINSCRIPCIONES POR JEFATURA
+    // =========================================================================
+    let resumenAlumnosGlobal = [];
+
+    function renderReinscripciones() {
+      const mod = document.getElementById('filReinsModalidad').value;
+      const filtrados = dataAlumnosProcesada.filter(d => mod === 'TODAS' || d.modalidad === mod);
+
+      // Deduplicar por Boleta
+      const mapBoletas = new Map();
+      filtrados.forEach(d => {
+        if (!mapBoletas.has(d.boleta)) {
+          mapBoletas.set(d.boleta, {
+            boleta: d.boleta,
+            nombreAlumno: d.nombreAlumno,
+            jefaturas: new Set(),
+            modalidades: new Set(),
+            carreras: new Set(),
+            planes: new Set(),
+            turnos: new Set(),
+            secuencias: new Set(),
+            materias: 0,
+            jefaturaPrincipal: d.jefatura,
+            modalidadPrincipal: d.modalidad,
+            carreraPrincipal: d.carrera,
+            planPrincipal: d.plan
+          });
+        }
+        const b = mapBoletas.get(d.boleta);
+        b.jefaturas.add(d.jefatura);
+        b.modalidades.add(d.modalidad);
+        b.carreras.add(d.carrera);
+        b.planes.add(d.plan);
+        b.turnos.add(d.letraTurno);
+        b.secuencias.add(d.secuencia);
+        b.materias++;
+      });
+
+      resumenAlumnosGlobal = Array.from(mapBoletas.values());
+      const totalBoletas = resumenAlumnosGlobal.length;
+      const totalMat = filtrados.length;
+      const prom = totalBoletas > 0 ? (totalMat / totalBoletas) : 0;
+      const mixtos = resumenAlumnosGlobal.filter(b => b.turnos.size > 1 || b.planes.size > 1).length;
+
+      document.getElementById('kpiReinsBoletas').textContent = totalBoletas.toLocaleString();
+      document.getElementById('kpiReinsMaterias').textContent = totalMat.toLocaleString();
+      document.getElementById('kpiReinsPromedio').textContent = prom.toFixed(2);
+      document.getElementById('kpiReinsMixtos').textContent = mixtos.toLocaleString();
+
+      // Agrupar concentrado por Jefatura + Modalidad + Carrera + Plan
+      const mapJef = new Map();
+      filtrados.forEach(d => {
+        const k = `${d.jefatura}|${d.modalidad}|${d.carrera}|${d.plan}`;
+        if (!mapJef.has(k)) {
+          mapJef.set(k, {
+            jefatura: d.jefatura, modalidad: d.modalidad, carrera: d.carrera, plan: d.plan,
+            boletasAll: new Set(), boletasM: new Set(), boletasV: new Set(), boletasX: new Set(),
+            materias: 0
+          });
+        }
+        const item = mapJef.get(k);
+        item.boletasAll.add(d.boleta);
+        if (d.letraTurno === 'M') item.boletasM.add(d.boleta);
+        else if (d.letraTurno === 'V') item.boletasV.add(d.boleta);
+        else item.boletasX.add(d.boleta);
+        item.materias++;
+      });
+
+      const tbody = document.getElementById('tbodyReinscripciones');
+      const filas = Array.from(mapJef.values()).sort((a, b) => a.modalidad.localeCompare(b.modalidad) || a.jefatura.localeCompare(b.jefatura) || a.plan.localeCompare(b.plan));
+
+      if (filas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Carga el Reporte de Horarios por Alumno para ver el concentrado por Jefatura.</td></tr>';
+      } else {
+        let sumM = 0, sumV = 0, sumX = 0, sumUnicos = 0, sumMat = 0;
+        const rowsHtml = filas.map(f => {
+          const u = f.boletasAll.size;
+          const m = f.boletasM.size;
+          const v = f.boletasV.size;
+          const x = f.boletasX.size;
+          sumM += m; sumV += v; sumX += x; sumUnicos += u; sumMat += f.materias;
+          const pMat = u > 0 ? (f.materias / u).toFixed(2) : '0.00';
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2.5 font-semibold text-slate-800">${f.jefatura}</td>
+              <td class="px-3 py-2.5 text-slate-600 text-[11px]">${f.modalidad}</td>
+              <td class="px-3 py-2.5 text-slate-600">${f.carrera}</td>
+              <td class="px-3 py-2.5 text-center font-mono font-bold">${f.plan}</td>
+              <td class="px-3 py-2.5 text-right font-mono">${m.toLocaleString()}</td>
+              <td class="px-3 py-2.5 text-right font-mono">${v.toLocaleString()}</td>
+              <td class="px-3 py-2.5 text-right font-mono">${x.toLocaleString()}</td>
+              <td class="px-3 py-2.5 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${u.toLocaleString()}</td>
+              <td class="px-3 py-2.5 text-right font-mono">${f.materias.toLocaleString()}</td>
+              <td class="px-3 py-2.5 text-right font-mono text-slate-600">${pMat}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const totalRow = `
+          <tr class="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-900">
+            <td colspan="4" class="px-3 py-2.5 text-right uppercase text-[11px]">Total General (${totalBoletas.toLocaleString()} Matrículas Únicas Globales):</td>
+            <td class="px-3 py-2.5 text-right font-mono">${sumM.toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-right font-mono">${sumV.toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-right font-mono">${sumX.toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-right font-mono ipn-text-guinda">${sumUnicos.toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-right font-mono">${sumMat.toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-right font-mono">${prom.toFixed(2)}</td>
+          </tr>
+        `;
+        tbody.innerHTML = rowsHtml + totalRow;
+      }
+
+      renderTablaAlumnos();
+    }
+
+    function renderTablaAlumnos() {
+      const jef = document.getElementById('filAlumnoJefatura').value;
+      const q = document.getElementById('filAlumnoBuscar').value.trim().toLowerCase();
+
+      const filtrados = resumenAlumnosGlobal.filter(a => {
+        if (jef !== 'TODAS' && !a.jefaturas.has(jef)) return false;
+        if (q && !(
+          a.boleta.toLowerCase().includes(q) ||
+          a.nombreAlumno.toLowerCase().includes(q) ||
+          Array.from(a.secuencias).some(s => s.toLowerCase().includes(q))
+        )) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('tbodyAlumnos');
+      const slice = filtrados.slice(0, 200);
+      if (slice.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No se encontraron alumnos con esos criterios.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = slice.map(a => {
+        const turnosArr = Array.from(a.turnos);
+        const badgeTurno = turnosArr.length > 1
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">Mixto (${turnosArr.join('+')})</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[10px]">${turnosArr.join(', ')}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-mono font-bold text-slate-800">${a.boleta}</td>
+            <td class="px-3 py-2 text-slate-700">${a.nombreAlumno}</td>
+            <td class="px-3 py-2 text-slate-600">${Array.from(a.jefaturas).join(' / ')}</td>
+            <td class="px-3 py-2 text-center font-mono">${Array.from(a.planes).join(', ')}</td>
+            <td class="px-3 py-2 text-center">${badgeTurno}</td>
+            <td class="px-3 py-2 text-center font-mono font-bold">${a.materias}</td>
+            <td class="px-3 py-2 font-mono text-[11px] text-slate-600">${Array.from(a.secuencias).join(', ')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MÓDULO 3: COMPARADOR DE CORTES (CAMBIOS DE GRUPO, ALTAS Y BAJAS)
+    // =========================================================================
+    function prepararCorteParaComparar(rows) {
+      const filtrar20 = document.getElementById('chkFiltrar20').checked;
+      const vistos = new Set();
+      const mapaInscripciones = new Map(); // Key: Boleta|CveMateria -> Array de registros (por si lleva 2 grupos)
+      const boletasSet = new Set();
+
+      rows.forEach(r => {
+        const boleta = String(normalizarColumna(r, ['Boleta'])).trim();
+        const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno'])).trim();
+        const carrera = String(normalizarColumna(r, ['Carrera', 'CARRERA'])).trim();
+        const plan = String(normalizarColumna(r, ['Plan_estud', 'PLAN_ESTUD'])).trim();
+        const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim();
+        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'MATERIA'])).trim();
+        const materia = String(normalizarColumna(r, ['Materia', 'NOMBRE_MATERIA'])).trim();
+        const rfc = String(normalizarColumna(r, ['RFC'])).trim();
+        const docente = String(normalizarColumna(r, ['NombreProfesor', 'NOMBRE_PROFESOR'])).trim();
+
+        const keyExacta = `${boleta}|${cveMateria}|${secuencia}`;
+        if (filtrar20 && vistos.has(keyExacta)) return;
+        vistos.add(keyExacta);
+
+        boletasSet.add(boleta);
+        const clasif = analizarSecuencia(carrera, plan, secuencia);
+        const keyBM = `${boleta}|${cveMateria}`;
+        if (!mapaInscripciones.has(keyBM)) mapaInscripciones.set(keyBM, []);
+        mapaInscripciones.get(keyBM).push({
+          boleta, nombreAlumno, carrera, plan, secuencia, cveMateria, materia, rfc, docente,
+          jefatura: clasif.jefatura
+        });
+      });
+
+      return { mapaInscripciones, boletasSet };
+    }
+
+    function calcularMovimientos() {
+      dataMovimientos = [];
+      if (rawAlumnosAnterior.length === 0 || rawAlumnos.length === 0) return;
+
+      const corteAnt = prepararCorteParaComparar(rawAlumnosAnterior);
+      const corteAct = prepararCorteParaComparar(rawAlumnos);
+
+      const todasLlavesBM = new Set([
+        ...corteAnt.mapaInscripciones.keys(),
+        ...corteAct.mapaInscripciones.keys()
+      ]);
+
+      todasLlavesBM.forEach(keyBM => {
+        const listAnt = corteAnt.mapaInscripciones.get(keyBM) || [];
+        const listAct = corteAct.mapaInscripciones.get(keyBM) || [];
+
+        // Emparejar secuencias idénticas primero
+        const sinMatchAnt = [];
+        const matchedActIdx = new Set();
+
+        listAnt.forEach(itemAnt => {
+          const idxIgual = listAct.findIndex((x, i) => !matchedActIdx.has(i) && x.secuencia === itemAnt.secuencia);
+          if (idxIgual !== -1) {
+            matchedActIdx.add(idxIgual);
+            const itemAct = listAct[idxIgual];
+            if (itemAnt.rfc !== itemAct.rfc) {
+              dataMovimientos.push({
+                tipo: 'CAMBIO_DOCENTE',
+                etiqueta: 'Cambio de Docente',
+                boleta: itemAct.boleta,
+                nombreAlumno: itemAct.nombreAlumno,
+                jefatura: itemAct.jefatura,
+                materia: `${itemAct.cveMateria} - ${itemAct.materia}`,
+                grupoAnt: itemAnt.secuencia,
+                grupoAct: itemAct.secuencia,
+                obs: `RFC: ${itemAnt.rfc} (${itemAnt.docente}) → ${itemAct.rfc} (${itemAct.docente})`
+              });
+            }
+          } else {
+            sinMatchAnt.push(itemAnt);
+          }
+        });
+
+        const sinMatchAct = listAct.filter((_, i) => !matchedActIdx.has(i));
+
+        // Los que quedaron sin pareja en la misma Boleta+Materia son CAMBIOS DE GRUPO (ej. 1OX31 -> 1OX32)
+        const paresCambio = Math.min(sinMatchAnt.length, sinMatchAct.length);
+        for (let i = 0; i < paresCambio; i++) {
+          const a = sinMatchAnt[i];
+          const b = sinMatchAct[i];
+          dataMovimientos.push({
+            tipo: 'CAMBIO_GRUPO',
+            etiqueta: 'Cambio de Grupo',
+            boleta: b.boleta,
+            nombreAlumno: b.nombreAlumno,
+            jefatura: b.jefatura,
+            materia: `${b.cveMateria} - ${b.materia}`,
+            grupoAnt: a.secuencia,
+            grupoAct: b.secuencia,
+            obs: `Movimiento de secuencia ${a.secuencia} a ${b.secuencia}`
+          });
+        }
+
+        // Restantes en Anterior = BAJAS
+        for (let i = paresCambio; i < sinMatchAnt.length; i++) {
+          const a = sinMatchAnt[i];
+          const quedoSinMaterias = !corteAct.boletasSet.has(a.boleta);
+          dataMovimientos.push({
+            tipo: quedoSinMaterias ? 'BAJA_TOTAL' : 'BAJA_MATERIA',
+            etiqueta: quedoSinMaterias ? 'Baja · Sin Materias' : 'Baja de Materia',
+            boleta: a.boleta,
+            nombreAlumno: a.nombreAlumno,
+            jefatura: a.jefatura,
+            materia: `${a.cveMateria} - ${a.materia}`,
+            grupoAnt: a.secuencia,
+            grupoAct: '—',
+            obs: quedoSinMaterias ? 'El alumno ya no registra materias en el corte actual' : 'Baja de unidad de aprendizaje'
+          });
+        }
+
+        // Restantes en Actual = ALTAS
+        for (let i = paresCambio; i < sinMatchAct.length; i++) {
+          const b = sinMatchAct[i];
+          const esNuevo = !corteAnt.boletasSet.has(b.boleta);
+          dataMovimientos.push({
+            tipo: esNuevo ? 'ALTA_NUEVO' : 'ALTA_MATERIA',
+            etiqueta: esNuevo ? 'Alta · Alumno Nuevo' : 'Alta de Materia',
+            boleta: b.boleta,
+            nombreAlumno: b.nombreAlumno,
+            jefatura: b.jefatura,
+            materia: `${b.cveMateria} - ${b.materia}`,
+            grupoAnt: '—',
+            grupoAct: b.secuencia,
+            obs: esNuevo ? 'Boleta nueva en el periodo (Nuevo ingreso / reinscripción tardía)' : 'Inscripción de unidad adicional'
+          });
+        }
+      });
+    }
+
+    function renderMovimientos() {
+      const tipo = document.getElementById('filMovTipo').value;
+      const q = document.getElementById('filMovBuscar').value.trim().toLowerCase();
+
+      const cambios = dataMovimientos.filter(m => m.tipo === 'CAMBIO_GRUPO').length;
+      const altas = dataMovimientos.filter(m => m.tipo.startsWith('ALTA')).length;
+      const altasNuevos = new Set(dataMovimientos.filter(m => m.tipo === 'ALTA_NUEVO').map(m => m.boleta)).size;
+      const bajas = dataMovimientos.filter(m => m.tipo.startsWith('BAJA')).length;
+      const bajasTotales = new Set(dataMovimientos.filter(m => m.tipo === 'BAJA_TOTAL').map(m => m.boleta)).size;
+      const docentes = dataMovimientos.filter(m => m.tipo === 'CAMBIO_DOCENTE').length;
+
+      document.getElementById('kpiMovCambios').textContent = cambios.toLocaleString();
+      document.getElementById('kpiMovAltas').textContent = altas.toLocaleString();
+      document.getElementById('kpiMovAltasSub').textContent = `${altasNuevos.toLocaleString()} boletas nuevas en el corte`;
+      document.getElementById('kpiMovBajas').textContent = bajas.toLocaleString();
+      document.getElementById('kpiMovBajasSub').textContent = `${bajasTotales.toLocaleString()} alumnos quedaron en 0 materias`;
+      document.getElementById('kpiMovDocente').textContent = docentes.toLocaleString();
+
+      const filtrados = dataMovimientos.filter(m => {
+        if (tipo !== 'TODOS' && m.tipo !== tipo) return false;
+        if (q && !(
+          m.boleta.toLowerCase().includes(q) ||
+          m.nombreAlumno.toLowerCase().includes(q) ||
+          m.materia.toLowerCase().includes(q) ||
+          m.grupoAnt.toLowerCase().includes(q) ||
+          m.grupoAct.toLowerCase().includes(q)
+        )) return false;
+        return true;
+      });
+
+      document.getElementById('countMovimientos').textContent = filtrados.length.toLocaleString();
+      const tbody = document.getElementById('tbodyMovimientos');
+      const slice = filtrados.slice(0, 300);
+
+      if (slice.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin movimientos detectados con el filtro actual.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = slice.map(m => {
+        const badgeClass =
+          m.tipo === 'CAMBIO_GRUPO' ? 'bg-blue-100 text-blue-800' :
+          m.tipo.startsWith('ALTA') ? 'bg-emerald-100 text-emerald-800' :
+          m.tipo.startsWith('BAJA') ? 'bg-rose-100 text-rose-800' : 'bg-slate-200 text-slate-700';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${badgeClass}">${m.etiqueta}</span></td>
+            <td class="px-3 py-2 font-mono font-bold text-slate-800">${m.boleta}</td>
+            <td class="px-3 py-2 text-slate-700">${m.nombreAlumno}</td>
+            <td class="px-3 py-2 text-slate-600">${m.jefatura}</td>
+            <td class="px-3 py-2 text-slate-800">${m.materia}</td>
+            <td class="px-3 py-2 font-mono font-semibold text-slate-500">${m.grupoAnt}</td>
+            <td class="px-3 py-2 font-mono font-bold text-slate-900">${m.grupoAct}</td>
+            <td class="px-3 py-2 text-slate-500">${m.obs}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MÓDULO 4: CONCILIACIÓN SAES Y AUDITORÍA 80/20
+    // =========================================================================
+    function renderConciliacion() {
+      const mapConc = new Map();
+
+      dataAgotaProcesada.forEach(d => {
+        const k = `${d.jefatura}|${d.modalidad}|${d.plan}`;
+        if (!mapConc.has(k)) mapConc.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, agota: 0, alumnos: 0 });
+        mapConc.get(k).agota += d.inscritos;
+      });
+
+      dataAlumnosProcesada.forEach(d => {
+        const k = `${d.jefatura}|${d.modalidad}|${d.plan}`;
+        if (!mapConc.has(k)) mapConc.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, agota: 0, alumnos: 0 });
+        mapConc.get(k).alumnos += 1;
+      });
+
+      const tbody = document.getElementById('tbodyConciliacion');
+      const filas = Array.from(mapConc.values()).sort((a, b) => a.modalidad.localeCompare(b.modalidad) || a.jefatura.localeCompare(b.jefatura) || a.plan.localeCompare(b.plan));
+
+      if (filas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Carga ambos reportes para ejecutar la conciliación.</td></tr>';
+      } else {
+        tbody.innerHTML = filas.map(r => {
+          const diff = r.agota - r.alumnos;
+          let diag = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Conciliado (0 dif.)</span>';
+          if (r.modalidad === 'NO ESCOLARIZADA' && r.alumnos === 0 && r.agota > 0) {
+            diag = '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold text-[10px]">Modalidad No Esc. (sin desglose en rep. alumno)</span>';
+          } else if (diff !== 0) {
+            diag = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">Desfase de corte (${diff > 0 ? '+' : ''}${diff})</span>`;
+          }
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-semibold text-slate-800">${r.jefatura}</td>
+              <td class="px-3 py-2 text-slate-600 text-[11px]">${r.modalidad}</td>
+              <td class="px-3 py-2 text-center font-mono font-bold">${r.plan}</td>
+              <td class="px-3 py-2 text-right font-mono">${r.agota.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono font-bold">${r.alumnos.toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono ${diff === 0 ? 'text-emerald-700' : 'text-amber-700 font-bold'}">${diff.toLocaleString()}</td>
+              <td class="px-3 py-2">${diag}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Tabla Auditoría 80/20
+      const tbody8020 = document.getElementById('tbodyAuditoria8020');
+      if (grupos8020Detectados.length === 0) {
+        tbody8020.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No se han detectado grupos con esquema 80/20 en el archivo Agota.</td></tr>';
+      } else {
+        tbody8020.innerHTML = grupos8020Detectados.map(g => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 text-slate-700">${g.carrera}</td>
+            <td class="px-3 py-2 text-center font-mono font-bold">${g.plan}</td>
+            <td class="px-3 py-2 font-mono font-bold text-slate-900">${g.secuencia}</td>
+            <td class="px-3 py-2 font-mono text-slate-600">${g.materia}</td>
+            <td class="px-3 py-2 text-slate-800">${g.nombreMateria}</td>
+            <td class="px-3 py-2 text-emerald-800 font-medium">${g.docente80 || '—'}</td>
+            <td class="px-3 py-2 text-rose-700 line-through">${g.docente20 || '—'}</td>
+            <td class="px-3 py-2 text-right font-mono font-bold">${g.alumnosOmitidos}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN DE PESTAÑAS, MODAL REGLAS Y EXPORTACIÓN EXCEL
+    // =========================================================================
+    function cambiarTab(tabId) {
+      if (tabId === 'auditoria8020') tabId = 'conciliacion';
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('border-[#6B1D3A]', 'text-[#6B1D3A]', 'font-semibold');
+        b.classList.add('border-transparent', 'text-slate-600', 'font-medium');
+      });
+      const activeBtn = document.getElementById(`tab-${tabId}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('border-transparent', 'text-slate-600', 'font-medium');
+        activeBtn.classList.add('border-[#6B1D3A]', 'text-[#6B1D3A]', 'font-semibold');
+      }
+    }
+
+    function abrirModalReglas() {
+      const cont = document.getElementById('contenedorEditorReglas');
+      cont.innerHTML = reglasJefatura.map((r, idx) => `
+        <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-lg border border-slate-200">
+          <div class="col-span-3 font-mono font-bold text-slate-700">Prefijos: ${r.prefijos.join(', ')}</div>
+          <div class="col-span-3 text-slate-500">${r.modalidad}</div>
+          <div class="col-span-6">
+            <input type="text" id="regla-input-${idx}" value="${r.jefatura}"
+                   class="w-full border-slate-300 rounded px-2.5 py-1 text-xs bg-white border font-medium" />
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('modalReglas').classList.remove('hidden');
+      document.getElementById('modalReglas').classList.add('flex');
+    }
+
+    function cerrarModalReglas() {
+      document.getElementById('modalReglas').classList.add('hidden');
+      document.getElementById('modalReglas').classList.remove('flex');
+    }
+
+    function restaurarReglasDefault() {
+      reglasJefatura = JSON.parse(JSON.stringify(DEFAULT_REGLAS));
+      abrirModalReglas();
+    }
+
+    function guardarReglasModal() {
+      reglasJefatura.forEach((r, idx) => {
+        const val = document.getElementById(`regla-input-${idx}`).value.trim();
+        if (val) r.jefatura = val;
+      });
+      cerrarModalReglas();
+      recalcularTodo();
+    }
+
+    function exportarExcelCompleto() {
+      if (dataAgotaProcesada.length === 0 && dataAlumnosProcesada.length === 0) {
+        alert('Carga al menos un reporte SAES antes de exportar.');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+
+      // Hoja 1: Ocupabilidad Detallada
+      if (dataAgotaProcesada.length > 0) {
+        const rowsOcu = dataAgotaProcesada.map(d => ({
+          Modalidad: d.modalidad,
+          Jefatura: d.jefatura,
+          Carrera: d.carrera,
+          Plan_Estudios: d.plan,
+          Secuencia: d.secuencia,
+          Turno: d.turnoDesc,
+          Clave_Materia: d.materia,
+          Unidad_Aprendizaje: d.nombreMateria,
+          Docente: d.docente,
+          Esquema_Eval: `${d.pctEval}%`,
+          Cupo: d.cupo,
+          Inscritos: d.inscritos,
+          Disponible: d.disp,
+          Porcentaje_Ocupabilidad: Number(d.pctOcup.toFixed(2))
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsOcu), 'Ocupabilidad_Grupos');
+      }
+
+      // Hoja 2: Reinscripciones por Alumno (Deduplicado por Boleta)
+      if (resumenAlumnosGlobal.length > 0) {
+        const rowsAlu = resumenAlumnosGlobal.map(a => ({
+          Boleta: a.boleta,
+          Nombre_Alumno: a.nombreAlumno,
+          Jefatura: Array.from(a.jefaturas).join(' / '),
+          Modalidad: Array.from(a.modalidades).join(' / '),
+          Plan_Estudios: Array.from(a.planes).join(', '),
+          Turnos: Array.from(a.turnos).join('+'),
+          Total_Materias_Netas: a.materias,
+          Secuencias: Array.from(a.secuencias).join(', ')
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsAlu), 'Reinscripciones_Por_Boleta');
+      }
+
+      // Hoja 3: Movimientos entre Cortes
+      if (dataMovimientos.length > 0) {
+        const rowsMov = dataMovimientos.map(m => ({
+          Tipo_Movimiento: m.etiqueta,
+          Boleta: m.boleta,
+          Alumno: m.nombreAlumno,
+          Jefatura: m.jefatura,
+          Materia: m.materia,
+          Grupo_Anterior: m.grupoAnt,
+          Grupo_Actual: m.grupoAct,
+          Observacion: m.obs
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsMov), 'Bitacora_Movimientos');
+      }
+
+      // Hoja 4: Auditoría 80/20
+      if (grupos8020Detectados.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(grupos8020Detectados), 'Auditoria_80_20');
+      }
+
+      XLSX.writeFile(wb, `Reporte_Gestion_Escolar_SAES_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    // =========================================================================
+    // DATOS DE MUESTRA PARA PRUEBAS INMEDIATAS
+    // =========================================================================
+    function cargarDatosEjemplo() {
+      rawAgota = [
+        { PERIODO_ESCOLAR: 20271, CARRERA: 'C-CONTADOR PÚBLICO', PLAN_ESTUD: 9, SECUENCIA: '5CM1', MATERIA: 'C547', NOMBRE_MATERIA: 'ADMINISTRACION DE RIESGOS E INSTRUMENTOS DERIVADOS', RFC: 'GORP800723', NOMBRE_PROFESOR: 'GOMEZ RODRIGUEZ PAULINA', Porcentaje_eval: 80, CUPO: 45, INSCRITOS: 32 },
+        { PERIODO_ESCOLAR: 20271, CARRERA: 'C-CONTADOR PÚBLICO', PLAN_ESTUD: 9, SECUENCIA: '5CM1', MATERIA: 'C547', NOMBRE_MATERIA: 'ADMINISTRACION DE RIESGOS E INSTRUMENTOS DERIVADOS', RFC: 'FOOL750516', NOMBRE_PROFESOR: 'FLORES OLVERA LEONOR', Porcentaje_eval: 20, CUPO: 45, INSCRITOS: 32 },
+        { PERIODO_ESCOLAR: 20271, CARRERA: 'C-CONTADOR PÚBLICO', PLAN_ESTUD: 22, SECUENCIA: '1CM1', MATERIA: 'C101', NOMBRE_MATERIA: 'CONTABILIDAD FINANCIERA', RFC: 'PELA480506', NOMBRE_PROFESOR: 'PERALTA LOPEZ ADELFO', Porcentaje_eval: 100, CUPO: 50, INSCRITOS: 50 },
+        { PERIODO_ESCOLAR: 20271, CARRERA: 'O-CONTADOR PÚBLICO NO ESC', PLAN_ESTUD: 22, SECUENCIA: '1OX31', MATERIA: 'O101', NOMBRE_MATERIA: 'FUNDAMENTOS DE CONTABILIDAD', RFC: 'AACV521022', NOMBRE_PROFESOR: 'ALVAREZ CORTES VIRGINIA', Porcentaje_eval: 100, CUPO: 40, INSCRITOS: 28 },
+        { PERIODO_ESCOLAR: 20271, CARRERA: 'O-CONTADOR PÚBLICO NO ESC', PLAN_ESTUD: 22, SECUENCIA: '1OX32', MATERIA: 'O101', NOMBRE_MATERIA: 'FUNDAMENTOS DE CONTABILIDAD', RFC: 'AACV521022', NOMBRE_PROFESOR: 'ALVAREZ CORTES VIRGINIA', Porcentaje_eval: 100, CUPO: 40, INSCRITOS: 19 },
+        { PERIODO_ESCOLAR: 20271, CARRERA: 'R-RELACIONES COMERCIALES', PLAN_ESTUD: 22, SECUENCIA: '1RV1', MATERIA: 'R101', NOMBRE_MATERIA: 'TECNICAS Y HABILIDADES DE VENTAS', RFC: 'RAAR800515', NOMBRE_PROFESOR: 'RAZO DE ANDA RENE OLAF', Porcentaje_eval: 100, CUPO: 48, INSCRITOS: 41 }
+      ];
+
+      rawAlumnos = [
+        { Periodo_escolar: 20271, Carrera: 'C-CONTADOR PÚBLICO', Plan_estud: 9, Secuencia: '5CM1', CveMateria: 'C547', Materia: 'ADMINISTRACION DE RIESGOS E INSTRUMENTOS DERIVADOS', RFC: 'GORP800723', NombreProfesor: 'PAULINA GOMEZ RODRIGUEZ', Boleta: '2011050777', NombreAlumno: 'ALUMNO EJEMPLO UNO' },
+        { Periodo_escolar: 20271, Carrera: 'C-CONTADOR PÚBLICO', Plan_estud: 9, Secuencia: '5CM1', CveMateria: 'C547', Materia: 'ADMINISTRACION DE RIESGOS E INSTRUMENTOS DERIVADOS', RFC: 'FOOL750516', NombreProfesor: 'LEONOR FLORES OLVERA', Boleta: '2011050777', NombreAlumno: 'ALUMNO EJEMPLO UNO' },
+        { Periodo_escolar: 20271, Carrera: 'O-CONTADOR PÚBLICO NO ESC', Plan_estud: 22, Secuencia: '1OX32', CveMateria: 'O101', Materia: 'FUNDAMENTOS DE CONTABILIDAD', RFC: 'AACV521022', NombreProfesor: 'VIRGINIA ALVAREZ CORTES', Boleta: '2027400101', NombreAlumno: 'MARIA LOPEZ POLIVIRTUAL' },
+        { Periodo_escolar: 20271, Carrera: 'R-RELACIONES COMERCIALES', Plan_estud: 22, Secuencia: '1RV1', CveMateria: 'R101', Materia: 'TECNICAS Y HABILIDADES DE VENTAS', RFC: 'RAAR800515', NombreProfesor: 'RENE OLAF RAZO DE ANDA', Boleta: '2027400202', NombreAlumno: 'CARLOS RUIZ VESPERTINO' }
+      ];
+
+      rawAlumnosAnterior = [
+        { Periodo_escolar: 20271, Carrera: 'C-CONTADOR PÚBLICO', Plan_estud: 9, Secuencia: '5CM1', CveMateria: 'C547', Materia: 'ADMINISTRACION DE RIESGOS E INSTRUMENTOS DERIVADOS', RFC: 'GORP800723', NombreProfesor: 'PAULINA GOMEZ RODRIGUEZ', Boleta: '2011050777', NombreAlumno: 'ALUMNO EJEMPLO UNO' },
+        { Periodo_escolar: 20271, Carrera: 'O-CONTADOR PÚBLICO NO ESC', Plan_estud: 22, Secuencia: '1OX31', CveMateria: 'O101', Materia: 'FUNDAMENTOS DE CONTABILIDAD', RFC: 'AACV521022', NombreProfesor: 'VIRGINIA ALVAREZ CORTES', Boleta: '2027400101', NombreAlumno: 'MARIA LOPEZ POLIVIRTUAL' }
+      ];
+
+      document.getElementById('statusAgotaTitle').textContent = 'Muestra_Agota_20271.xlsx';
+      document.getElementById('statusAgotaSub').textContent = '6 filas (incluye materia 80/20)';
+      document.getElementById('badgeAgota').textContent = 'Muestra';
+      document.getElementById('statusAlumnosTitle').textContent = 'Muestra_Alumnos_20271.xlsx';
+      document.getElementById('statusAlumnosSub').textContent = '4 registros (1 duplicado 20% + cambio 1OX31→1OX32)';
+      document.getElementById('badgeAlumnos').textContent = 'Muestra';
+      document.getElementById('badgeCorteAnterior').textContent = 'Corte Anterior: Muestra_Base (2 reg.)';
+
+      recalcularTodo();
+    }
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>

@@ -240,11 +240,6 @@
           <option value="ESCOLARIZADO">Escolarizado</option>
           <option value="NO ESCOLARIZADA">No Escolarizada</option>
         </select>
-        <select id="filOcuFB" onchange="renderOcupabilidad()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border">
-          <option value="TODOS">Etapa: Todas</option>
-          <option value="FB">Solo Formación Básica</option>
-          <option value="NO_FB">Resto de Planes / Niveles</option>
-        </select>
         <select id="filOcuJefatura" onchange="renderOcupabilidad()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border max-w-xs">
           <option value="TODAS">Jefatura: Todas</option>
         </select>
@@ -317,7 +312,7 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-800">Detalle de Grupos (<span id="countDetalleOcu">0</span> registros)</h2>
-          <span class="text-xs text-slate-500">Mostrando hasta 300 registros filtrados (disponible en sesión local)</span>
+          <span class="text-xs text-slate-500">Mostrando hasta 300 registros filtrados</span>
         </div>
         <div class="overflow-x-auto max-h-[430px] custom-scrollbar">
           <table class="w-full text-xs text-left">
@@ -1181,7 +1176,6 @@
     function renderOcupabilidad() {
       if (resumenNubeAplicado && rawAgota.length === 0) return;
       const mod = document.getElementById('filOcuModalidad').value;
-      const fb = document.getElementById('filOcuFB').value;
       const jef = document.getElementById('filOcuJefatura').value;
       const plan = document.getElementById('filOcuPlan').value;
       const turno = document.getElementById('filOcuTurno').value;
@@ -1189,8 +1183,6 @@
 
       const filtrados = dataAgotaProcesada.filter(d => {
         if (mod !== 'TODAS' && d.modalidad !== mod) return false;
-        if (fb === 'FB' && !d.formacionBasica) return false;
-        if (fb === 'NO_FB' && d.formacionBasica) return false;
         if (jef !== 'TODAS' && d.jefatura !== jef) return false;
         if (plan !== 'TODOS' && d.plan !== plan) return false;
         if (turno !== 'TODOS' && d.letraTurno !== turno) return false;
@@ -1366,7 +1358,7 @@
             <td class="px-3 py-2 text-center font-mono font-bold">${f.plan}</td>
             <td class="px-3 py-2 text-right font-mono">${f.m.size.toLocaleString()}</td>
             <td class="px-3 py-2 text-right font-mono">${f.v.size.toLocaleString()}</td>
-            <td class="px-3 py-2 text-right font-mono">${f.x.size.toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-mono">${f.x.toLocaleString()}</td>
             <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${f.all.size.toLocaleString()}</td>
             <td class="px-3 py-2 text-right font-mono">${f.mat.toLocaleString()}</td>
           </tr>`).join('');

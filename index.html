@@ -42,7 +42,7 @@
               Proyecto: seguimiento-reinscripciones
             </span>
           </div>
-          <p class="text-xs text-rose-100/85">Consulta compartida para Jefaturas · Resumen por Jefatura · 3er car. X = No Escolarizada · Formación Básica · 80/20</p>
+          <p class="text-xs text-rose-100/85">Consulta compartida para Jefaturas · Resumen por Jefatura · Control de Ocupabilidad y Reinscripciones</p>
         </div>
       </div>
 
@@ -103,7 +103,7 @@
               </div>
               <div class="min-w-0">
                 <p id="statusAgotaTitle" class="text-sm font-semibold text-slate-700 truncate">Seleccionar archivo Agota (.xlsx / .csv)</p>
-                <p id="statusAgotaSub" class="text-xs text-slate-500 truncate">Cupo, Inscritos, 80/20 y Formación Básica</p>
+                <p id="statusAgotaSub" class="text-xs text-slate-500 truncate">Cupo, Inscritos y Formación Básica</p>
               </div>
             </div>
             <span id="badgeAgota" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
@@ -124,7 +124,7 @@
               </div>
               <div class="min-w-0">
                 <p id="statusAlumnosTitle" class="text-sm font-semibold text-slate-700 truncate">Seleccionar Horarios por Alumno (.xlsx / .csv)</p>
-                <p id="statusAlumnosSub" class="text-xs text-slate-500 truncate">Depura registros del 20% automáticamente</p>
+                <p id="statusAlumnosSub" class="text-xs text-slate-500 truncate">Procesa matrícula y reinscripciones</p>
               </div>
             </div>
             <span id="badgeAlumnos" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
@@ -134,36 +134,19 @@
 
         <!-- Opciones de reglas -->
         <div class="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-2 border-t lg:border-t-0 lg:border-l border-slate-200 pt-3 lg:pt-0 lg:pl-4">
-          <label class="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1.5" title="Asigna a Formación Básica cuando Plan < 13 inicia con 1, o Plan > 19 inicia con 1 o 2">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1.5">
             <input type="checkbox" id="chkJefFormacionBasica" checked onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
             <span>Jef. Formación Básica</span>
           </label>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5" title="Omite filas con Porcentaje_eval = 20 en materias 80/20">
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
             <input type="checkbox" id="chkFiltrar20" checked onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
             <span>Omitir reg. 20%</span>
           </label>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 sm:col-span-2" title="Agrupa todos los registros de Modalidad No Escolarizada (3er carácter X) bajo una sola Jefatura">
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 sm:col-span-2">
             <input type="checkbox" id="chkAgruparNoEsc" onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
             <span>Agrupar toda Modalidad No Escolarizada en una Jefatura</span>
           </label>
         </div>
-      </div>
-
-      <!-- Barra de estado de reglas activas -->
-      <div id="bannerDepuracion8020" class="hidden mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2 text-slate-600 flex-wrap">
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">
-            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Reglas activas
-          </span>
-          <span id="textoDepuracion8020">0 registros del 20% omitidos.</span>
-          <span class="text-slate-400">|</span>
-          <span>Unificados: <strong>A/D</strong>, <strong>C/O</strong>, <strong>L/R</strong>, <strong>E/N</strong> · Sin <strong>LICENCIATURA</strong>.</span>
-          <span class="text-slate-400">|</span>
-          <span>Modalidad: <strong>3er car. = X</strong> → No Escolarizada; resto → <strong>Escolarizado</strong>.</span>
-        </div>
-        <button onclick="cambiarTab('conciliacion')" class="text-[#6B1D3A] font-semibold hover:underline">
-          Ver conciliación y 80/20 →
-        </button>
       </div>
     </div>
   </section>
@@ -216,7 +199,7 @@
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Grupos Ofertados</p>
           <p id="kpiAgotaGrupos" class="text-xl font-extrabold text-slate-800 mt-1">0</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">Sin duplicados 80/20</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Grupos netos</p>
         </div>
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Cupo Total</p>
@@ -238,7 +221,7 @@
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Grupos Formación Básica</p>
           <p id="kpiAgotaFB" class="text-xl font-extrabold text-amber-700 mt-1">0</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">Plan &lt;13 (1) / &gt;19 (1,2)</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Etapa básica</p>
         </div>
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Saturados / En Cero</p>
@@ -373,7 +356,7 @@
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Inscripciones Netas</p>
           <p id="kpiReinsMaterias" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
-          <p id="kpiReinsOmitidas20" class="text-[11px] text-emerald-600 font-medium mt-0.5">0 filas del 20% depuradas</p>
+          <p id="kpiReinsOmitidas20" class="text-[11px] text-slate-400 mt-0.5">Total neto del corte</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Alumnos en Formación Básica</p>
@@ -414,7 +397,7 @@
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold text-slate-800">Desglose por Jefatura, Modalidad y Plan</h2>
-            <p class="text-xs text-slate-500">A/D, C/O, L/R y E/N unificados · 3er carácter X = No Escolarizada · Formación Básica · Sin duplicados 20%</p>
+            <p class="text-xs text-slate-500">Concentrado de reinscripciones por coordinación y plan de estudios</p>
           </div>
           <select id="filReinsModalidad" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border no-print">
             <option value="TODAS">Modalidad: Todas</option>
@@ -607,7 +590,6 @@
   </div>
 
   <script>
-    // Project ID fijo de Firebase
     const FIREBASE_PROJECT_ID = 'seguimiento-reinscripciones';
     const FIRESTORE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/cortes_saes/actual`;
 
@@ -634,9 +616,6 @@
     ];
     let reglasJefatura = JSON.parse(JSON.stringify(DEFAULT_REGLAS));
 
-    // =========================================================================
-    // PERSISTENCIA LOCAL EN INDEXEDDB
-    // =========================================================================
     const DB_NAME = 'GestionEscolarSAES_DB';
     const STORE_NAME = 'reportes';
 
@@ -680,23 +659,19 @@
       } catch (e) {}
       rawAgota = []; rawAlumnos = []; rawAlumnosAnterior = []; resumenNubeAplicado = null;
       document.getElementById('statusAgotaTitle').textContent = 'Seleccionar archivo Agota (.xlsx / .csv)';
-      document.getElementById('statusAgotaSub').textContent = 'Cupo, Inscritos, 80/20 y Formación Básica';
+      document.getElementById('statusAgotaSub').textContent = 'Cupo, Inscritos y Formación Básica';
       document.getElementById('badgeAgota').textContent = 'Pendiente';
       document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0';
       document.getElementById('statusAlumnosTitle').textContent = 'Seleccionar Horarios por Alumno (.xlsx / .csv)';
-      document.getElementById('statusAlumnosSub').textContent = 'Depura registros del 20% automáticamente';
+      document.getElementById('statusAlumnosSub').textContent = 'Procesa matrícula y reinscripciones';
       document.getElementById('badgeAlumnos').textContent = 'Pendiente';
       document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0';
       document.getElementById('badgeCorteAnterior').textContent = 'Corte Anterior: No cargado';
-      document.getElementById('bannerDepuracion8020').classList.add('hidden');
       document.getElementById('bannerConsultaJefatura').classList.add('hidden');
       document.getElementById('panelCargaArchivos').classList.remove('hidden');
       recalcularTodo();
     }
 
-    // =========================================================================
-    // RESUMEN COMPACTO PARA FIRESTORE (EVITA LÍMITE DE 1 MiB)
-    // =========================================================================
     function construirResumenCompacto() {
       const periodoText = document.getElementById('badgePeriodo').textContent.replace('Periodo SAES:', '').trim();
 
@@ -925,7 +900,6 @@
         if (Array.isArray(savedPrefs.reglasJefatura)) reglasJefatura = savedPrefs.reglasJefatura;
       }
 
-      // 1. Si hay archivos locales guardados en este navegador (tu sesión de administrador), restaurarlos
       const savedAgota = await leerDeDB('agota');
       const savedAlumnos = await leerDeDB('alumnos');
       const savedAnterior = await leerDeDB('anterior');
@@ -953,11 +927,9 @@
         return;
       }
 
-      // 2. Si es un jefe de carrera abriendo la página sin archivos locales, leer automáticamente Firestore
       const cargoNube = await leerCorteDesdeFirestore(false);
       if (cargoNube) return;
 
-      // 3. Respaldo: intentar leer corte_actual.json si existe en el servidor
       try {
         const resp = await fetch('./corte_actual.json', { cache: 'no-store' });
         if (resp.ok) {
@@ -984,9 +956,6 @@
       recalcularTodo();
     }
 
-    // =========================================================================
-    // CRITERIOS DE CLASIFICACIÓN
-    // =========================================================================
     function limpiarNombreCarrera(carrera) {
       return String(carrera || '')
         .replace(/\bLICENCIATURA\s+(EN\s+)?/gi, '')
@@ -1170,11 +1139,7 @@
       grupos8020Detectados = Array.from(mapaGrupos8020.values());
       if (periodoDetectado) document.getElementById('badgePeriodo').textContent = `Periodo SAES: ${periodoDetectado}`;
 
-      if (rawAlumnos.length > 0 || rawAgota.length > 0) {
-        document.getElementById('bannerDepuracion8020').classList.remove('hidden');
-        document.getElementById('textoDepuracion8020').textContent = `${totalOmitidos20.toLocaleString()} registros del 20% omitidos (${dataAlumnosProcesada.length.toLocaleString()} netos).`;
-      }
-      document.getElementById('kpiReinsOmitidas20').textContent = `${totalOmitidos20.toLocaleString()} filas del 20% depuradas`;
+      document.getElementById('kpiReinsOmitidas20').textContent = `${dataAlumnosProcesada.length.toLocaleString()} inscripciones netas`;
 
       actualizarFiltros();
       renderOcupabilidad();

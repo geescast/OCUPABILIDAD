@@ -16,6 +16,8 @@
     .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    th.sortable { cursor: pointer; user-select: none; transition: background-color 0.15s ease; }
+    th.sortable:hover { background-color: #e2e8f0; }
     @media print {
       .no-print { display: none !important; }
       body { background: white !important; }
@@ -265,14 +267,14 @@
           <table class="w-full text-xs text-left">
             <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
               <tr>
-                <th class="px-3 py-2.5">Jefatura</th>
-                <th class="px-3 py-2.5 text-right">Grupos</th>
-                <th class="px-3 py-2.5 text-right">Escolarizado</th>
-                <th class="px-3 py-2.5 text-right">No Escolarizada</th>
-                <th class="px-3 py-2.5 text-right">Cupo</th>
-                <th class="px-3 py-2.5 text-right">Inscritos</th>
-                <th class="px-3 py-2.5 text-right">Disponible</th>
-                <th class="px-3 py-2.5 text-right">% Ocup.</th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('consOcu', 'jefatura', 'text')">Jefatura <span id="sort-consOcu-jefatura"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consOcu', 'grupos', 'num')">Grupos <span id="sort-consOcu-grupos"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consOcu', 'esc', 'num')">Escolarizado <span id="sort-consOcu-esc"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consOcu', 'noEsc', 'num')">No Escolarizada <span id="sort-consOcu-noEsc"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consOcu', 'cupo', 'num')">Cupo <span id="sort-consOcu-cupo"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consOcu', 'inscritos', 'num')">Inscritos <span id="sort-consOcu-inscritos"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consOcu', 'disp', 'num')">Disponible <span id="sort-consOcu-disp"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consOcu', 'pctOcup', 'num')">% Ocup. <span id="sort-consOcu-pctOcup"></span></th>
               </tr>
             </thead>
             <tbody id="tbodyConsolidadoJefaturaOcu" class="divide-y divide-slate-100">
@@ -291,14 +293,14 @@
           <table class="w-full text-xs text-left">
             <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
               <tr>
-                <th class="px-3 py-2.5">Modalidad</th>
-                <th class="px-3 py-2.5">Jefatura Asignada</th>
-                <th class="px-3 py-2.5 text-center">Plan</th>
-                <th class="px-3 py-2.5 text-right">Grupos</th>
-                <th class="px-3 py-2.5 text-right">Cupo</th>
-                <th class="px-3 py-2.5 text-right">Inscritos</th>
-                <th class="px-3 py-2.5 text-right">Disponible</th>
-                <th class="px-3 py-2.5 text-right">% Ocup.</th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('desgOcu', 'modalidad', 'text')">Modalidad <span id="sort-desgOcu-modalidad"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('desgOcu', 'jefatura', 'text')">Jefatura Asignada <span id="sort-desgOcu-jefatura"></span></th>
+                <th class="px-3 py-2.5 text-center sortable" onclick="ordenarTabla('desgOcu', 'plan', 'num')">Plan <span id="sort-desgOcu-plan"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('desgOcu', 'grupos', 'num')">Grupos <span id="sort-desgOcu-grupos"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('desgOcu', 'cupo', 'num')">Cupo <span id="sort-desgOcu-cupo"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('desgOcu', 'inscritos', 'num')">Inscritos <span id="sort-desgOcu-inscritos"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('desgOcu', 'disp', 'num')">Disponible <span id="sort-desgOcu-disp"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('desgOcu', 'pctOcup', 'num')">% Ocup. <span id="sort-desgOcu-pctOcup"></span></th>
               </tr>
             </thead>
             <tbody id="tbodyResumenOcupabilidad" class="divide-y divide-slate-100">
@@ -308,26 +310,26 @@
         </div>
       </div>
 
-      <!-- Detalle por Grupo (sin columnas CARRERA ni ETAPA) -->
+      <!-- Detalle por Grupo -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
-        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-slate-800">Detalle de Grupos (<span id="countDetalleOcu">0</span> registros)</h2>
-          <span class="text-xs text-slate-500">Mostrando hasta 300 registros filtrados</span>
+          <span class="text-xs text-slate-500">Clic en cualquier encabezado para ordenar · Mostrando hasta 300 registros filtrados</span>
         </div>
         <div class="overflow-x-auto max-h-[430px] custom-scrollbar">
           <table class="w-full text-xs text-left">
             <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0">
               <tr>
-                <th class="px-3 py-2.5">Modalidad</th>
-                <th class="px-3 py-2.5">Jefatura</th>
-                <th class="px-3 py-2.5 text-center">Plan</th>
-                <th class="px-3 py-2.5">Secuencia</th>
-                <th class="px-3 py-2.5">Clave</th>
-                <th class="px-3 py-2.5">Unidad de Aprendizaje</th>
-                <th class="px-3 py-2.5 text-right">Cupo</th>
-                <th class="px-3 py-2.5 text-right">Inscritos</th>
-                <th class="px-3 py-2.5 text-right">Disp.</th>
-                <th class="px-3 py-2.5 text-right">% Ocup.</th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('detOcu', 'modalidad', 'text')">Modalidad <span id="sort-detOcu-modalidad"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('detOcu', 'jefatura', 'text')">Jefatura <span id="sort-detOcu-jefatura"></span></th>
+                <th class="px-3 py-2.5 text-center sortable" onclick="ordenarTabla('detOcu', 'plan', 'num')">Plan <span id="sort-detOcu-plan"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('detOcu', 'secuencia', 'text')">Secuencia <span id="sort-detOcu-secuencia"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('detOcu', 'materia', 'text')">Clave <span id="sort-detOcu-materia"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('detOcu', 'nombreMateria', 'text')">Unidad de Aprendizaje <span id="sort-detOcu-nombreMateria"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('detOcu', 'cupo', 'num')">Cupo <span id="sort-detOcu-cupo"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('detOcu', 'inscritos', 'num')">Inscritos <span id="sort-detOcu-inscritos"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('detOcu', 'disp', 'num')">Disp. <span id="sort-detOcu-disp"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('detOcu', 'pctOcup', 'num')">% Ocup. <span id="sort-detOcu-pctOcup"></span></th>
               </tr>
             </thead>
             <tbody id="tbodyDetalleOcupabilidad" class="divide-y divide-slate-100">
@@ -372,10 +374,10 @@
           <table class="w-full text-xs text-left">
             <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
               <tr>
-                <th class="px-3 py-2.5">Jefatura</th>
-                <th class="px-3 py-2.5 text-right bg-rose-50/70 ipn-text-guinda">Alumnos Únicos</th>
-                <th class="px-3 py-2.5 text-right">Con Form. Básica</th>
-                <th class="px-3 py-2.5 text-right">Materias Netas</th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('consReins', 'jefatura', 'text')">Jefatura <span id="sort-consReins-jefatura"></span></th>
+                <th class="px-3 py-2.5 text-right bg-rose-50/70 ipn-text-guinda sortable" onclick="ordenarTabla('consReins', 'unicos', 'num')">Alumnos Únicos <span id="sort-consReins-unicos"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consReins', 'fb', 'num')">Con Form. Básica <span id="sort-consReins-fb"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consReins', 'mat', 'num')">Materias Netas <span id="sort-consReins-mat"></span></th>
               </tr>
             </thead>
             <tbody id="tbodyConsolidadoJefaturaReins" class="divide-y divide-slate-100">
@@ -402,14 +404,14 @@
           <table class="w-full text-xs text-left">
             <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
               <tr>
-                <th class="px-3 py-2.5">Jefatura</th>
-                <th class="px-3 py-2.5">Modalidad</th>
-                <th class="px-3 py-2.5 text-center">Plan</th>
-                <th class="px-3 py-2.5 text-right">Matutino (M)</th>
-                <th class="px-3 py-2.5 text-right">Vespertino (V)</th>
-                <th class="px-3 py-2.5 text-right">No Escolarizada (X)</th>
-                <th class="px-3 py-2.5 text-right bg-rose-50/70 ipn-text-guinda">Alumnos Únicos</th>
-                <th class="px-3 py-2.5 text-right">Materias Netas</th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('desgReins', 'jefatura', 'text')">Jefatura <span id="sort-desgReins-jefatura"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('desgReins', 'modalidad', 'text')">Modalidad <span id="sort-desgReins-modalidad"></span></th>
+                <th class="px-3 py-2.5 text-center sortable" onclick="ordenarTabla('desgReins', 'plan', 'num')">Plan <span id="sort-desgReins-plan"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('desgReins', 'm', 'num')">Matutino (M) <span id="sort-desgReins-m"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('desgReins', 'v', 'num')">Vespertino (V) <span id="sort-desgReins-v"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('desgReins', 'x', 'num')">No Escolarizada (X) <span id="sort-desgReins-x"></span></th>
+                <th class="px-3 py-2.5 text-right bg-rose-50/70 ipn-text-guinda sortable" onclick="ordenarTabla('desgReins', 'all', 'num')">Alumnos Únicos <span id="sort-desgReins-all"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('desgReins', 'mat', 'num')">Materias Netas <span id="sort-desgReins-mat"></span></th>
               </tr>
             </thead>
             <tbody id="tbodyReinscripciones" class="divide-y divide-slate-100">
@@ -419,7 +421,7 @@
         </div>
       </div>
 
-      <!-- Consulta Individual por Boleta (sin columna FORM. BÁSICA y con despliegue de horario por grupo) -->
+      <!-- Consulta Individual por Boleta -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden no-print">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
           <h3 class="text-sm font-bold text-slate-800">Consulta Individual por Boleta (en sesión con archivo cargado)</h3>
@@ -435,12 +437,12 @@
           <table class="w-full text-xs text-left">
             <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0 z-10">
               <tr>
-                <th class="px-3 py-2.5">Boleta</th>
-                <th class="px-3 py-2.5">Alumno</th>
-                <th class="px-3 py-2.5">Jefatura</th>
-                <th class="px-3 py-2.5 text-center">Plan</th>
-                <th class="px-3 py-2.5 text-center">Materias</th>
-                <th class="px-3 py-2.5">Secuencias</th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('alumnos', 'boleta', 'text')">Boleta <span id="sort-alumnos-boleta"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('alumnos', 'nombreAlumno', 'text')">Alumno <span id="sort-alumnos-nombreAlumno"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('alumnos', 'jefaturaStr', 'text')">Jefatura <span id="sort-alumnos-jefaturaStr"></span></th>
+                <th class="px-3 py-2.5 text-center sortable" onclick="ordenarTabla('alumnos', 'planStr', 'num')">Plan <span id="sort-alumnos-planStr"></span></th>
+                <th class="px-3 py-2.5 text-center sortable" onclick="ordenarTabla('alumnos', 'materias', 'num')">Materias <span id="sort-alumnos-materias"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('alumnos', 'secuenciasStr', 'text')">Secuencias <span id="sort-alumnos-secuenciasStr"></span></th>
                 <th class="px-3 py-2.5 text-center">Horario</th>
               </tr>
             </thead>
@@ -491,13 +493,13 @@
           <table class="w-full text-xs text-left">
             <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0">
               <tr>
-                <th class="px-3 py-2.5">Tipo</th>
-                <th class="px-3 py-2.5">Boleta</th>
-                <th class="px-3 py-2.5">Alumno</th>
-                <th class="px-3 py-2.5">Jefatura</th>
-                <th class="px-3 py-2.5">Materia</th>
-                <th class="px-3 py-2.5">Grupo Ant.</th>
-                <th class="px-3 py-2.5">Grupo Act.</th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'etiqueta', 'text')">Tipo <span id="sort-movimientos-etiqueta"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'boleta', 'text')">Boleta <span id="sort-movimientos-boleta"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'alumno', 'text')">Alumno <span id="sort-movimientos-alumno"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'jefatura', 'text')">Jefatura <span id="sort-movimientos-jefatura"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'materia', 'text')">Materia <span id="sort-movimientos-materia"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'ant', 'text')">Grupo Ant. <span id="sort-movimientos-ant"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'act', 'text')">Grupo Act. <span id="sort-movimientos-act"></span></th>
               </tr>
             </thead>
             <tbody id="tbodyMovimientos" class="divide-y divide-slate-100">
@@ -600,6 +602,17 @@
     let timestampCorte = '';
     let resumenNubeAplicado = null;
 
+    // Estado de ordenamiento por tabla: { tabla: { col, dir: 'asc' | 'desc', tipo } }
+    let estadoOrden = {
+      consOcu: { col: null, dir: 'desc', tipo: 'num' },
+      desgOcu: { col: null, dir: 'asc', tipo: 'text' },
+      detOcu: { col: null, dir: 'desc', tipo: 'num' },
+      consReins: { col: null, dir: 'desc', tipo: 'num' },
+      desgReins: { col: null, dir: 'asc', tipo: 'text' },
+      alumnos: { col: null, dir: 'asc', tipo: 'text' },
+      movimientos: { col: null, dir: 'asc', tipo: 'text' }
+    };
+
     const DEFAULT_REGLAS = [
       { prefijos: ['A-', 'D-'], jefatura: 'Jefatura de Administración y Desarrollo Empresarial' },
       { prefijos: ['C-', 'O-'], jefatura: 'Jefatura de Contador Público' },
@@ -613,6 +626,57 @@
 
     const DB_NAME = 'GestionEscolarSAES_DB';
     const STORE_NAME = 'reportes';
+
+    function ordenarArreglo(arr, tablaKey) {
+      const st = estadoOrden[tablaKey];
+      if (!st || !st.col) return arr;
+      const copia = [...arr];
+      copia.sort((a, b) => {
+        const va = a[st.col];
+        const vb = b[st.col];
+        let cmp = 0;
+        if (st.tipo === 'num') {
+          cmp = (Number(va) || 0) - (Number(vb) || 0);
+        } else {
+          cmp = String(va || '').localeCompare(String(vb || ''), 'es', { numeric: true, sensitivity: 'base' });
+        }
+        return st.dir === 'asc' ? cmp : -cmp;
+      });
+      return copia;
+    }
+
+    function actualizarIndicadoresOrden(tablaKey) {
+      document.querySelectorAll(`[id^="sort-${tablaKey}-"]`).forEach(el => {
+        el.textContent = '';
+      });
+      const st = estadoOrden[tablaKey];
+      if (st && st.col) {
+        const span = document.getElementById(`sort-${tablaKey}-${st.col}`);
+        if (span) span.textContent = st.dir === 'asc' ? ' ▲' : ' ▼';
+      }
+    }
+
+    function ordenarTabla(tablaKey, col, tipo) {
+      const st = estadoOrden[tablaKey];
+      if (st.col === col) {
+        st.dir = st.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        st.col = col;
+        // Numéricos inician de mayor a menor (desc); textos de A a Z (asc)
+        st.dir = tipo === 'num' ? 'desc' : 'asc';
+        st.tipo = tipo;
+      }
+
+      if (tablaKey === 'consOcu' || tablaKey === 'desgOcu' || tablaKey === 'detOcu') {
+        renderOcupabilidad();
+      } else if (tablaKey === 'consReins' || tablaKey === 'desgReins') {
+        renderReinscripciones();
+      } else if (tablaKey === 'alumnos') {
+        renderTablaAlumnos();
+      } else if (tablaKey === 'movimientos') {
+        renderMovimientos();
+      }
+    }
 
     function abrirDB() {
       return new Promise((resolve, reject) => {
@@ -772,8 +836,15 @@
       document.getElementById('kpiReinsFB').textContent = (k.alumnosFB || 0).toLocaleString();
       document.getElementById('kpiReinsPromedio').textContent = totB > 0 ? (totM / totB).toFixed(2) : '0.00';
 
-      document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = (res.consolidadoOcu || []).map(r => {
-        const p = r.cupo > 0 ? ((r.inscritos / r.cupo) * 100).toFixed(1) : '0.0';
+      const consOcuRows = ordenarArreglo((res.consolidadoOcu || []).map(r => ({
+        ...r,
+        disp: (r.cupo || 0) - (r.inscritos || 0),
+        pctOcup: (r.cupo || 0) > 0 ? ((r.inscritos || 0) / r.cupo) * 100 : 0
+      })), 'consOcu');
+      actualizarIndicadoresOrden('consOcu');
+
+      document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = consOcuRows.map(r => {
+        const p = r.pctOcup.toFixed(1);
         return `<tr class="hover:bg-slate-50">
           <td class="px-3 py-2 font-bold text-slate-800">${r.jefatura}</td>
           <td class="px-3 py-2 text-right font-mono font-bold">${r.grupos.toLocaleString()}</td>
@@ -781,13 +852,20 @@
           <td class="px-3 py-2 text-right font-mono text-indigo-700">${r.noEsc.toLocaleString()}</td>
           <td class="px-3 py-2 text-right font-mono">${r.cupo.toLocaleString()}</td>
           <td class="px-3 py-2 text-right font-mono font-bold ipn-text-guinda">${r.inscritos.toLocaleString()}</td>
-          <td class="px-3 py-2 text-right font-mono">${(r.cupo - r.inscritos).toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono">${r.disp.toLocaleString()}</td>
           <td class="px-3 py-2 text-right font-mono font-bold text-blue-700">${p}%</td>
         </tr>`;
       }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>';
 
-      document.getElementById('tbodyResumenOcupabilidad').innerHTML = (res.desgloseOcu || []).map(r => {
-        const p = r.cupo > 0 ? ((r.inscritos / r.cupo) * 100).toFixed(1) : '0.0';
+      const desgOcuRows = ordenarArreglo((res.desgloseOcu || []).map(r => ({
+        ...r,
+        disp: (r.cupo || 0) - (r.inscritos || 0),
+        pctOcup: (r.cupo || 0) > 0 ? ((r.inscritos || 0) / r.cupo) * 100 : 0
+      })), 'desgOcu');
+      actualizarIndicadoresOrden('desgOcu');
+
+      document.getElementById('tbodyResumenOcupabilidad').innerHTML = desgOcuRows.map(r => {
+        const p = r.pctOcup.toFixed(1);
         return `<tr class="hover:bg-slate-50">
           <td class="px-3 py-2 text-[11px] font-bold">${r.modalidad}</td>
           <td class="px-3 py-2 font-semibold text-slate-800">${r.jefatura}</td>
@@ -795,19 +873,25 @@
           <td class="px-3 py-2 text-right font-mono">${r.grupos}</td>
           <td class="px-3 py-2 text-right font-mono">${r.cupo.toLocaleString()}</td>
           <td class="px-3 py-2 text-right font-mono font-bold">${r.inscritos.toLocaleString()}</td>
-          <td class="px-3 py-2 text-right font-mono">${(r.cupo - r.inscritos).toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono">${r.disp.toLocaleString()}</td>
           <td class="px-3 py-2 text-right font-mono font-bold text-blue-700">${p}%</td>
         </tr>`;
       }).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos.</td></tr>';
 
-      document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = (res.consolidadoReins || []).map(c => `<tr class="hover:bg-slate-50">
+      const consReinsRows = ordenarArreglo(res.consolidadoReins || [], 'consReins');
+      actualizarIndicadoresOrden('consReins');
+
+      document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = consReinsRows.map(c => `<tr class="hover:bg-slate-50">
         <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
         <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${c.unicos.toLocaleString()}</td>
         <td class="px-3 py-2 text-right font-mono text-amber-700">${c.fb.toLocaleString()}</td>
         <td class="px-3 py-2 text-right font-mono">${c.mat.toLocaleString()}</td>
       </tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>';
 
-      document.getElementById('tbodyReinscripciones').innerHTML = (res.desgloseReins || []).map(f => `<tr class="hover:bg-slate-50">
+      const desgReinsRows = ordenarArreglo(res.desgloseReins || [], 'desgReins');
+      actualizarIndicadoresOrden('desgReins');
+
+      document.getElementById('tbodyReinscripciones').innerHTML = desgReinsRows.map(f => `<tr class="hover:bg-slate-50">
         <td class="px-3 py-2 font-semibold text-slate-800">${f.jefatura}</td>
         <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">${f.modalidad}</td>
         <td class="px-3 py-2 text-center font-mono font-bold">${f.plan}</td>
@@ -1229,11 +1313,17 @@
         item.inscritos += d.inscritos;
       });
 
-      const filasCons = Array.from(mapJefCons.values()).sort((a, b) => a.jefatura.localeCompare(b.jefatura));
+      const filasCons = ordenarArreglo(Array.from(mapJefCons.values()).map(r => ({
+        ...r,
+        disp: r.cupo - r.inscritos,
+        pctOcup: r.cupo > 0 ? (r.inscritos / r.cupo) * 100 : 0
+      })), 'consOcu');
+      actualizarIndicadoresOrden('consOcu');
+
       document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = filasCons.length === 0
         ? '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>'
         : filasCons.map(r => {
-            const p = r.cupo > 0 ? ((r.inscritos / r.cupo) * 100).toFixed(1) : '0.0';
+            const p = r.pctOcup.toFixed(1);
             return `<tr class="hover:bg-slate-50">
               <td class="px-3 py-2 font-bold text-slate-800">${r.jefatura}</td>
               <td class="px-3 py-2 text-right font-mono font-bold">${r.grupos.toLocaleString()}</td>
@@ -1241,7 +1331,7 @@
               <td class="px-3 py-2 text-right font-mono text-indigo-700">${r.noEsc.toLocaleString()}</td>
               <td class="px-3 py-2 text-right font-mono">${r.cupo.toLocaleString()}</td>
               <td class="px-3 py-2 text-right font-mono font-bold ipn-text-guinda">${r.inscritos.toLocaleString()}</td>
-              <td class="px-3 py-2 text-right font-mono">${(r.cupo - r.inscritos).toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono">${r.disp.toLocaleString()}</td>
               <td class="px-3 py-2 text-right font-mono font-bold text-blue-700">${p}%</td>
             </tr>`;
           }).join('');
@@ -1254,11 +1344,17 @@
         item.grupos++; item.cupo += d.cupo; item.inscritos += d.inscritos;
       });
 
-      const filasRes = Array.from(mapRes.values()).sort((a, b) => a.modalidad.localeCompare(b.modalidad) || a.jefatura.localeCompare(b.jefatura) || a.plan.localeCompare(b.plan));
+      const filasRes = ordenarArreglo(Array.from(mapRes.values()).map(r => ({
+        ...r,
+        disp: r.cupo - r.inscritos,
+        pctOcup: r.cupo > 0 ? (r.inscritos / r.cupo) * 100 : 0
+      })), 'desgOcu');
+      actualizarIndicadoresOrden('desgOcu');
+
       document.getElementById('tbodyResumenOcupabilidad').innerHTML = filasRes.length === 0
         ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos.</td></tr>'
         : filasRes.map(r => {
-            const p = r.cupo > 0 ? ((r.inscritos / r.cupo) * 100).toFixed(1) : '0.0';
+            const p = r.pctOcup.toFixed(1);
             return `<tr class="hover:bg-slate-50">
               <td class="px-3 py-2 text-[11px] font-bold">${r.modalidad}</td>
               <td class="px-3 py-2 font-semibold text-slate-800">${r.jefatura}</td>
@@ -1266,13 +1362,16 @@
               <td class="px-3 py-2 text-right font-mono">${r.grupos}</td>
               <td class="px-3 py-2 text-right font-mono">${r.cupo.toLocaleString()}</td>
               <td class="px-3 py-2 text-right font-mono font-bold">${r.inscritos.toLocaleString()}</td>
-              <td class="px-3 py-2 text-right font-mono">${(r.cupo - r.inscritos).toLocaleString()}</td>
+              <td class="px-3 py-2 text-right font-mono">${r.disp.toLocaleString()}</td>
               <td class="px-3 py-2 text-right font-mono font-bold text-blue-700">${p}%</td>
             </tr>`;
           }).join('');
 
-      document.getElementById('countDetalleOcu').textContent = filtrados.length.toLocaleString();
-      document.getElementById('tbodyDetalleOcupabilidad').innerHTML = filtrados.slice(0, 300).map(d => `
+      const ordenadosDetalle = ordenarArreglo(filtrados, 'detOcu');
+      actualizarIndicadoresOrden('detOcu');
+
+      document.getElementById('countDetalleOcu').textContent = ordenadosDetalle.length.toLocaleString();
+      document.getElementById('tbodyDetalleOcupabilidad').innerHTML = ordenadosDetalle.slice(0, 300).map(d => `
         <tr class="hover:bg-slate-50">
           <td class="px-3 py-2 text-[10px] font-semibold">${d.modalidad}</td>
           <td class="px-3 py-2 font-medium text-slate-700">${d.jefatura}</td>
@@ -1323,7 +1422,13 @@
         });
       });
 
-      resumenAlumnosGlobal = Array.from(mapBoletas.values());
+      resumenAlumnosGlobal = Array.from(mapBoletas.values()).map(b => ({
+        ...b,
+        jefaturaStr: Array.from(b.jefaturas).join(' / '),
+        planStr: Array.from(b.planes).join(', '),
+        secuenciasStr: Array.from(b.secuencias).join(', ')
+      }));
+
       const totB = resumenAlumnosGlobal.length;
       const totM = filtrados.length;
       const totFB = resumenAlumnosGlobal.filter(x => x.tieneFB).length;
@@ -1344,7 +1449,11 @@
         c.mat++;
       });
 
-      const filasConsR = Array.from(mapConsReins.values()).sort((a, b) => a.jefatura.localeCompare(b.jefatura));
+      const filasConsR = ordenarArreglo(Array.from(mapConsReins.values()).map(c => ({
+        jefatura: c.jefatura, unicos: c.unicos.size, fb: c.fb.size, mat: c.mat
+      })), 'consReins');
+      actualizarIndicadoresOrden('consReins');
+
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = filasConsR.length === 0
         ? '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>'
         : filasConsR.map(c => `<tr class="hover:bg-slate-50">
@@ -1368,17 +1477,22 @@
         item.mat++;
       });
 
-      const filas = Array.from(mapJef.values()).sort((a, b) => a.modalidad.localeCompare(b.modalidad) || a.jefatura.localeCompare(b.jefatura) || a.plan.localeCompare(b.plan));
+      const filas = ordenarArreglo(Array.from(mapJef.values()).map(f => ({
+        jefatura: f.jefatura, modalidad: f.modalidad, plan: f.plan,
+        m: f.m.size, v: f.v.size, x: f.x.size, all: f.all.size, mat: f.mat
+      })), 'desgReins');
+      actualizarIndicadoresOrden('desgReins');
+
       document.getElementById('tbodyReinscripciones').innerHTML = filas.length === 0
         ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>'
         : filas.map(f => `<tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-semibold text-slate-800">${f.jefatura}</td>
             <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">${f.modalidad}</td>
             <td class="px-3 py-2 text-center font-mono font-bold">${f.plan}</td>
-            <td class="px-3 py-2 text-right font-mono">${f.m.size.toLocaleString()}</td>
-            <td class="px-3 py-2 text-right font-mono">${f.v.size.toLocaleString()}</td>
-            <td class="px-3 py-2 text-right font-mono">${f.x.size.toLocaleString()}</td>
-            <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${f.all.size.toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-mono">${f.m.toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-mono">${f.v.toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-mono">${f.x.toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${f.all.toLocaleString()}</td>
             <td class="px-3 py-2 text-right font-mono">${f.mat.toLocaleString()}</td>
           </tr>`).join('');
 
@@ -1390,21 +1504,24 @@
       const q = document.getElementById('filAlumnoBuscar').value.trim().toLowerCase();
       const filtrados = resumenAlumnosGlobal.filter(a => {
         if (jef !== 'TODAS' && !a.jefaturas.has(jef)) return false;
-        if (q && !(a.boleta.toLowerCase().includes(q) || a.nombreAlumno.toLowerCase().includes(q) || Array.from(a.secuencias).some(s => s.toLowerCase().includes(q)))) return false;
+        if (q && !(a.boleta.toLowerCase().includes(q) || a.nombreAlumno.toLowerCase().includes(q) || a.secuenciasStr.toLowerCase().includes(q))) return false;
         return true;
       });
 
+      const ordenadosAlumnos = ordenarArreglo(filtrados, 'alumnos');
+      actualizarIndicadoresOrden('alumnos');
+
       const htmlRows = [];
-      filtrados.slice(0, 120).forEach(a => {
+      ordenadosAlumnos.slice(0, 120).forEach(a => {
         const abierta = boletasExpandidas.has(a.boleta);
         htmlRows.push(`
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-mono font-bold">${a.boleta}</td>
             <td class="px-3 py-2 font-medium text-slate-800">${a.nombreAlumno}</td>
-            <td class="px-3 py-2 text-slate-600">${Array.from(a.jefaturas).join(' / ')}</td>
-            <td class="px-3 py-2 text-center font-mono">${Array.from(a.planes).join(', ')}</td>
+            <td class="px-3 py-2 text-slate-600">${a.jefaturaStr}</td>
+            <td class="px-3 py-2 text-center font-mono">${a.planStr}</td>
             <td class="px-3 py-2 text-center font-mono font-bold">${a.materias}</td>
-            <td class="px-3 py-2 font-mono text-[11px] text-slate-700">${Array.from(a.secuencias).join(', ')}</td>
+            <td class="px-3 py-2 font-mono text-[11px] text-slate-700">${a.secuenciasStr}</td>
             <td class="px-3 py-2 text-center">
               <button onclick="toggleHorarioBoleta('${a.boleta}')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold border ${abierta ? 'bg-[#6B1D3A] text-white border-[#6B1D3A]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
                 ${abierta ? 'Ocultar' : 'Ver materias'}
@@ -1519,7 +1636,10 @@
       document.getElementById('kpiMovAltas').textContent = dataMovimientos.filter(m => m.tipo === 'ALTA').length.toLocaleString();
       document.getElementById('kpiMovBajas').textContent = dataMovimientos.filter(m => m.tipo === 'BAJA').length.toLocaleString();
 
-      document.getElementById('tbodyMovimientos').innerHTML = dataMovimientos.slice(0, 300).map(m => {
+      const ordenadosMov = ordenarArreglo(dataMovimientos, 'movimientos');
+      actualizarIndicadoresOrden('movimientos');
+
+      document.getElementById('tbodyMovimientos').innerHTML = ordenadosMov.slice(0, 300).map(m => {
         const cls = m.tipo === 'CAMBIO_GRUPO' ? 'bg-blue-100 text-blue-800' : m.tipo === 'ALTA' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
         return `<tr class="hover:bg-slate-50">
           <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${cls}">${m.etiqueta}</span></td>
@@ -1623,9 +1743,8 @@
       }
       if (resumenAlumnosGlobal.length > 0) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumenAlumnosGlobal.map(a => ({
-          Boleta: a.boleta, Alumno: a.nombreAlumno, Jefaturas: Array.from(a.jefaturas).join(' / '),
-          Planes: Array.from(a.planes).join(', '), Materias_Netas: a.materias,
-          Secuencias: Array.from(a.secuencias).join(', ')
+          Boleta: a.boleta, Alumno: a.nombreAlumno, Jefaturas: a.jefaturaStr,
+          Planes: a.planStr, Materias_Netas: a.materias, Secuencias: a.secuenciasStr
         }))), 'Reinscripciones');
       }
       XLSX.writeFile(wb, `Reporte_Gestion_Escolar_${new Date().toISOString().slice(0, 10)}.xlsx`);

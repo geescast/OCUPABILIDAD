@@ -940,15 +940,24 @@
         </tr>`;
       }).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos.</td></tr>';
 
+      pintarTablasReinscripcionesDesdeNube(res);
+
+      const mc = res.movimientosCount || { cambios: 0, altas: 0, bajas: 0 };
+      document.getElementById('kpiMovCambios').textContent = (mc.cambios || 0).toLocaleString();
+      document.getElementById('kpiMovAltas').textContent = (mc.altas || 0).toLocaleString();
+      document.getElementById('kpiMovBajas').textContent = (mc.bajas || 0).toLocaleString();
+    }
+
+    function pintarTablasReinscripcionesDesdeNube(res) {
       const consReinsRows = ordenarArreglo(res.consolidadoReins || [], 'consReins');
       actualizarIndicadoresOrden('consReins');
 
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = consReinsRows.map(c => `<tr class="hover:bg-slate-50">
         <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
-        <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${c.unicos.toLocaleString()}</td>
-        <td class="px-3 py-2 text-right font-mono text-amber-700">${c.fb.toLocaleString()}</td>
-        <td class="px-3 py-2 text-right font-mono">${c.mat.toLocaleString()}</td>
-      </tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>';
+        <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${(c.unicos || 0).toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono text-amber-700">${(c.fb || 0).toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${(c.mat || 0).toLocaleString()}</td>
+      </tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos publicados.</td></tr>';
 
       const modReins = document.getElementById('filReinsModalidad').value;
       const desgReinsRows = ordenarArreglo((res.desgloseReins || []).filter(f => modReins === 'TODAS' || f.modalidad === modReins), 'desgReins');
@@ -958,17 +967,12 @@
         <td class="px-3 py-2 font-semibold text-slate-800">${f.jefatura}</td>
         <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">${f.modalidad}</td>
         <td class="px-3 py-2 text-center font-mono font-bold">${f.plan}</td>
-        <td class="px-3 py-2 text-right font-mono">${f.m.toLocaleString()}</td>
-        <td class="px-3 py-2 text-right font-mono">${f.v.toLocaleString()}</td>
-        <td class="px-3 py-2 text-right font-mono">${f.x.toLocaleString()}</td>
-        <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${f.all.toLocaleString()}</td>
-        <td class="px-3 py-2 text-right font-mono">${f.mat.toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${(f.m || 0).toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${(f.v || 0).toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${(f.x || 0).toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${(f.all || 0).toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${(f.mat || 0).toLocaleString()}</td>
       </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
-
-      const mc = res.movimientosCount || { cambios: 0, altas: 0, bajas: 0 };
-      document.getElementById('kpiMovCambios').textContent = (mc.cambios || 0).toLocaleString();
-      document.getElementById('kpiMovAltas').textContent = (mc.altas || 0).toLocaleString();
-      document.getElementById('kpiMovBajas').textContent = (mc.bajas || 0).toLocaleString();
     }
 
     async function publicarCorteAFirestore() {
@@ -1570,11 +1574,18 @@
     }
 
     function renderReinscripciones() {
-      if (resumenNubeAplicado && rawAlumnos.length === 0) {
-        aplicarResumenNube(resumenNubeAplicado, document.getElementById('badgeOrigenDatos').textContent.replace('Origen:', '').trim());
+      if (dataAlumnosProcesada.length === 0) {
+        if (resumenNubeAplicado) {
+          pintarTablasReinscripcionesDesdeNube(resumenNubeAplicado);
+        } else {
+          document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>';
+          document.getElementById('tbodyReinscripciones').innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>';
+          document.getElementById('tbodyAlumnos').innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin datos individuales cargados en este navegador.</td></tr>';
+        }
         renderGraficoFichas();
         return;
       }
+
       const mod = document.getElementById('filReinsModalidad').value;
       const filtrados = dataAlumnosProcesada.filter(d => mod === 'TODAS' || d.modalidad === mod);
 
@@ -1633,7 +1644,7 @@
       actualizarIndicadoresOrden('consReins');
 
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = filasConsR.length === 0
-        ? '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos locales en esta sesión.</td></tr>'
+        ? '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>'
         : filasConsR.map(c => `<tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
             <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${c.unicos.size.toLocaleString()}</td>
@@ -1662,7 +1673,7 @@
       actualizarIndicadoresOrden('desgReins');
 
       document.getElementById('tbodyReinscripciones').innerHTML = filas.length === 0
-        ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados en esta sesión.</td></tr>'
+        ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>'
         : filas.map(f => `<tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-semibold text-slate-800">${f.jefatura}</td>
             <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">${f.modalidad}</td>

@@ -79,7 +79,7 @@
       <div class="flex items-center gap-2">
         <i data-lucide="cloud-check" class="w-4 h-4 text-indigo-700 shrink-0"></i>
         <span>
-          <strong>Corte Institucional Publicado:</strong> Actualizado el <span id="fechaCortePublicado" class="font-semibold"></span>. Las Jefaturas pueden consultar sin subir archivos.
+          <strong>Corte Institucional Publicado:</strong> Actualizado el <span id="fechaCortePublicado" class="font-semibold"></span>. Las Jefaturas pueden consultar y filtrar sin subir archivos.
         </span>
       </div>
       <button onclick="document.getElementById('panelCargaArchivos').classList.toggle('hidden')" class="font-semibold text-indigo-800 hover:underline no-print">
@@ -839,6 +839,21 @@
         item.grupos++; item.cupo += d.cupo; item.inscritos += d.inscritos;
       });
 
+      // Grupos compactos (~150 KB) para permitir filtros completos en cualquier equipo remoto
+      const gruposCompactos = dataAgotaProcesada.map(d => ({
+        m: d.modalidad,
+        j: d.jefatura,
+        p: d.plan,
+        s: d.secuencia,
+        c: d.materia,
+        n: d.nombreMateria,
+        w: d.publicadoWeb,
+        cp: d.cupo,
+        in: d.inscritos,
+        t: d.letraTurno,
+        fb: d.formacionBasica ? 1 : 0
+      }));
+
       const consReinsMap = new Map();
       dataAlumnosProcesada.forEach(d => {
         if (!consReinsMap.has(d.jefatura)) consReinsMap.set(d.jefatura, { jefatura: d.jefatura, unicos: new Set(), fb: new Set(), mat: 0 });
@@ -850,8 +865,8 @@
 
       const desgloseReinsMap = new Map();
       dataAlumnosProcesada.forEach(d => {
-        const k = `${d.jefatura}|${d.modalidad}|${d.plan}`;
-        if (!desgloseReinsMap.has(k)) desgloseReinsMap.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
+        const k = `${d.jefatura}|${d.modalidad}|${d.plan}|${d.carrera}`;
+        if (!desgloseReinsMap.has(k)) desgloseReinsMap.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, carrera: d.carrera, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
         const item = desgloseReinsMap.get(k);
         item.all.add(d.boleta);
         if (d.letraTurno === 'M') item.m.add(d.boleta);
@@ -874,13 +889,14 @@
           materiasNetas: dataAlumnosProcesada.length,
           alumnosFB: resumenAlumnosGlobal.filter(x => x.tieneFB).length
         },
+        gruposCompactos,
         consolidadoOcu: Array.from(consOcuMap.values()),
         desgloseOcu: Array.from(desgloseOcuMap.values()),
         consolidadoReins: Array.from(consReinsMap.values()).map(c => ({
           jefatura: c.jefatura, unicos: c.unicos.size, fb: c.fb.size, mat: c.mat
         })),
         desgloseReins: Array.from(desgloseReinsMap.values()).map(f => ({
-          jefatura: f.jefatura, modalidad: f.modalidad, plan: f.plan,
+          jefatura: f.jefatura, modalidad: f.modalidad, plan: f.plan, carrera: f.carrera,
           m: f.m.size, v: f.v.size, x: f.x.size, all: f.all.size, mat: f.mat
         })),
         movimientosCount: {
@@ -891,9 +907,36 @@
       };
     }
 
-    function aplicarResumenNube(res, origenEtiqueta) {
+    function hidratarDesdeResumenNube(res) {
       if (!res) return;
       resumenNubeAplicado = res;
+      if (Array.isArray(res.gruposCompactos) && res.gruposCompactos.length > 0 && dataAgotaProcesada.length === 0) {
+        dataAgotaProcesada = res.gruposCompactos.map(g => {
+          const disp = (g.cp || 0) - (g.in || 0);
+          const pctOcup = (g.cp || 0) > 0 ? ((g.in || 0) / g.cp) * 100 : 0;
+          return {
+            modalidad: g.m,
+            jefatura: g.j,
+            plan: g.p,
+            secuencia: g.s,
+            materia: g.c,
+            nombreMateria: g.n,
+            publicadoWeb: g.w || '—',
+            cupo: g.cp || 0,
+            inscritos: g.in || 0,
+            disp,
+            pctOcup,
+            letraTurno: g.t || '',
+            formacionBasica: g.fb === 1,
+            docente: ''
+          };
+        });
+      }
+    }
+
+    function aplicarResumenNube(res, origenEtiqueta) {
+      if (!res) return;
+      hidratarDesdeResumenNube(res);
       timestampCorte = res.publicadoEn || '';
       document.getElementById('badgeOrigenDatos').textContent = `Origen: ${origenEtiqueta}`;
       if (res.periodo && res.periodo !== 'Sin cargar' && res.periodo !== 'Cargando...') {
@@ -903,29 +946,81 @@
       document.getElementById('fechaCortePublicado').textContent = timestampCorte || origenEtiqueta;
       document.getElementById('panelCargaArchivos').classList.add('hidden');
 
-      const k = res.kpis || {};
-      const pct = (k.cupo || 0) > 0 ? ((k.inscritos || 0) / k.cupo) * 100 : 0;
-      document.getElementById('kpiAgotaGrupos').textContent = (k.grupos || 0).toLocaleString();
-      document.getElementById('kpiAgotaCupo').textContent = (k.cupo || 0).toLocaleString();
-      document.getElementById('kpiAgotaInscritos').textContent = (k.inscritos || 0).toLocaleString();
-      document.getElementById('kpiAgotaDisp').textContent = `${((k.cupo || 0) - (k.inscritos || 0)).toLocaleString()} disponibles`;
-      document.getElementById('kpiAgotaPct').textContent = `${pct.toFixed(1)}%`;
-      document.getElementById('barAgotaPct').style.width = `${Math.min(100, pct)}%`;
-      document.getElementById('kpiAgotaFB').textContent = (k.fbGrupos || 0).toLocaleString();
-      document.getElementById('kpiAgotaSatCero').textContent = `${k.saturados || 0} / ${k.ceros || 0}`;
+      actualizarFiltros();
 
-      const totB = k.boletasUnicas || 0;
-      const totM = k.materiasNetas || 0;
+      if (dataAgotaProcesada.length > 0) {
+        renderOcupabilidad();
+      } else {
+        const k = res.kpis || {};
+        const pct = (k.cupo || 0) > 0 ? ((k.inscritos || 0) / k.cupo) * 100 : 0;
+        document.getElementById('kpiAgotaGrupos').textContent = (k.grupos || 0).toLocaleString();
+        document.getElementById('kpiAgotaCupo').textContent = (k.cupo || 0).toLocaleString();
+        document.getElementById('kpiAgotaInscritos').textContent = (k.inscritos || 0).toLocaleString();
+        document.getElementById('kpiAgotaDisp').textContent = `${((k.cupo || 0) - (k.inscritos || 0)).toLocaleString()} disponibles`;
+        document.getElementById('kpiAgotaPct').textContent = `${pct.toFixed(1)}%`;
+        document.getElementById('barAgotaPct').style.width = `${Math.min(100, pct)}%`;
+        document.getElementById('kpiAgotaFB').textContent = (k.fbGrupos || 0).toLocaleString();
+        document.getElementById('kpiAgotaSatCero').textContent = `${k.saturados || 0} / ${k.ceros || 0}`;
+        pintarTablasOcupabilidadDesdeResumen(res);
+      }
+
+      const totB = res.kpis?.boletasUnicas || 0;
+      const totM = res.kpis?.materiasNetas || 0;
       document.getElementById('kpiReinsBoletas').textContent = totB.toLocaleString();
       document.getElementById('kpiReinsMaterias').textContent = totM.toLocaleString();
       document.getElementById('kpiReinsPromedio').textContent = totB > 0 ? (totM / totB).toFixed(2) : '0.00';
 
-      const consOcuRows = ordenarArreglo((res.consolidadoOcu || []).map(r => ({
+      pintarTablasReinscripcionesDesdeNube(res);
+
+      const mc = res.movimientosCount || { cambios: 0, altas: 0, bajas: 0 };
+      document.getElementById('kpiMovCambios').textContent = (mc.cambios || 0).toLocaleString();
+      document.getElementById('kpiMovAltas').textContent = (mc.altas || 0).toLocaleString();
+      document.getElementById('kpiMovBajas').textContent = (mc.bajas || 0).toLocaleString();
+    }
+
+    function pintarTablasOcupabilidadDesdeResumen(res) {
+      const mod = document.getElementById('filOcuModalidad').value;
+      const jef = document.getElementById('filOcuJefatura').value;
+      const plan = document.getElementById('filOcuPlan').value;
+
+      const desgFiltrado = (res.desgloseOcu || []).filter(r => {
+        if (mod !== 'TODAS' && r.modalidad !== mod) return false;
+        if (jef !== 'TODAS' && r.jefatura !== jef) return false;
+        if (plan !== 'TODOS' && String(r.plan) !== plan) return false;
+        return true;
+      });
+
+      const mapJef = new Map();
+      desgFiltrado.forEach(r => {
+        if (!mapJef.has(r.jefatura)) {
+          mapJef.set(r.jefatura, { jefatura: r.jefatura, grupos: 0, esc: 0, noEsc: 0, cupo: 0, inscritos: 0 });
+        }
+        const item = mapJef.get(r.jefatura);
+        item.grupos += r.grupos || 0;
+        if (r.modalidad === 'ESCOLARIZADO') item.esc += r.grupos || 0;
+        else item.noEsc += r.grupos || 0;
+        item.cupo += r.cupo || 0;
+        item.inscritos += r.inscritos || 0;
+      });
+
+      const consOcuRows = ordenarArreglo(Array.from(mapJef.values()).map(r => ({
         ...r,
-        disp: (r.cupo || 0) - (r.inscritos || 0),
-        pctOcup: (r.cupo || 0) > 0 ? ((r.inscritos || 0) / r.cupo) * 100 : 0
+        disp: r.cupo - r.inscritos,
+        pctOcup: r.cupo > 0 ? (r.inscritos / r.cupo) * 100 : 0
       })), 'consOcu');
       actualizarIndicadoresOrden('consOcu');
+
+      const totGrupos = consOcuRows.reduce((a, b) => a + b.grupos, 0);
+      const totCupo = consOcuRows.reduce((a, b) => a + b.cupo, 0);
+      const totIns = consOcuRows.reduce((a, b) => a + b.inscritos, 0);
+      const pctTot = totCupo > 0 ? (totIns / totCupo) * 100 : 0;
+
+      document.getElementById('kpiAgotaGrupos').textContent = totGrupos.toLocaleString();
+      document.getElementById('kpiAgotaCupo').textContent = totCupo.toLocaleString();
+      document.getElementById('kpiAgotaInscritos').textContent = totIns.toLocaleString();
+      document.getElementById('kpiAgotaDisp').textContent = `${(totCupo - totIns).toLocaleString()} disponibles`;
+      document.getElementById('kpiAgotaPct').textContent = `${pctTot.toFixed(1)}%`;
+      document.getElementById('barAgotaPct').style.width = `${Math.min(100, pctTot)}%`;
 
       document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = consOcuRows.map(r => {
         const p = r.pctOcup.toFixed(1);
@@ -939,9 +1034,9 @@
           <td class="px-3 py-2 text-right font-mono">${r.disp.toLocaleString()}</td>
           <td class="px-3 py-2 text-right font-mono font-bold text-blue-700">${p}%</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>';
+      }).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
 
-      const desgOcuRows = ordenarArreglo((res.desgloseOcu || []).map(r => ({
+      const desgOcuRows = ordenarArreglo(desgFiltrado.map(r => ({
         ...r,
         disp: (r.cupo || 0) - (r.inscritos || 0),
         pctOcup: (r.cupo || 0) > 0 ? ((r.inscritos || 0) / r.cupo) * 100 : 0
@@ -960,35 +1055,22 @@
           <td class="px-3 py-2 text-right font-mono">${r.disp.toLocaleString()}</td>
           <td class="px-3 py-2 text-right font-mono font-bold text-blue-700">${p}%</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos.</td></tr>';
-
-      pintarTablasReinscripcionesDesdeNube(res);
-
-      const mc = res.movimientosCount || { cambios: 0, altas: 0, bajas: 0 };
-      document.getElementById('kpiMovCambios').textContent = (mc.cambios || 0).toLocaleString();
-      document.getElementById('kpiMovAltas').textContent = (mc.altas || 0).toLocaleString();
-      document.getElementById('kpiMovBajas').textContent = (mc.bajas || 0).toLocaleString();
+      }).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
     }
 
     function pintarTablasReinscripcionesDesdeNube(res) {
       const modReins = document.getElementById('filReinsModalidad').value;
       const jefReins = document.getElementById('filReinsJefatura').value;
+      const carReins = document.getElementById('filReinsCarrera').value;
 
-      const consReinsRows = ordenarArreglo((res.consolidadoReins || []).filter(c => jefReins === 'TODAS' || c.jefatura === jefReins), 'consReins');
-      actualizarIndicadoresOrden('consReins');
-
-      document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = consReinsRows.map(c => `<tr class="hover:bg-slate-50">
-        <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
-        <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${(c.unicos || 0).toLocaleString()}</td>
-        <td class="px-3 py-2 text-right font-mono text-amber-700">${(c.fb || 0).toLocaleString()}</td>
-        <td class="px-3 py-2 text-right font-mono">${(c.mat || 0).toLocaleString()}</td>
-      </tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos publicados.</td></tr>';
-
-      const desgReinsRows = ordenarArreglo((res.desgloseReins || []).filter(f => {
+      const desgFiltrado = (res.desgloseReins || []).filter(f => {
         if (modReins !== 'TODAS' && f.modalidad !== modReins) return false;
         if (jefReins !== 'TODAS' && f.jefatura !== jefReins) return false;
+        if (carReins !== 'TODAS' && f.carrera && f.carrera !== carReins) return false;
         return true;
-      }), 'desgReins');
+      });
+
+      const desgReinsRows = ordenarArreglo(desgFiltrado, 'desgReins');
       actualizarIndicadoresOrden('desgReins');
 
       document.getElementById('tbodyReinscripciones').innerHTML = desgReinsRows.map(f => `<tr class="hover:bg-slate-50">
@@ -1001,6 +1083,26 @@
         <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${(f.all || 0).toLocaleString()}</td>
         <td class="px-3 py-2 text-right font-mono">${(f.mat || 0).toLocaleString()}</td>
       </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
+
+      const consBase = (modReins === 'TODAS' && carReins === 'TODAS')
+        ? (res.consolidadoReins || [])
+        : Array.from(desgFiltrado.reduce((map, f) => {
+            if (!map.has(f.jefatura)) map.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, fb: 0, mat: 0 });
+            const it = map.get(f.jefatura);
+            it.unicos += f.all || 0;
+            it.mat += f.mat || 0;
+            return map;
+          }, new Map()).values());
+
+      const consReinsRows = ordenarArreglo(consBase.filter(c => jefReins === 'TODAS' || c.jefatura === jefReins), 'consReins');
+      actualizarIndicadoresOrden('consReins');
+
+      document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = consReinsRows.map(c => `<tr class="hover:bg-slate-50">
+        <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
+        <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${(c.unicos || 0).toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono text-amber-700">${(c.fb || 0).toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono">${(c.mat || 0).toLocaleString()}</td>
+      </tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
     }
 
     async function publicarCorteAFirestore() {
@@ -1042,7 +1144,6 @@
         if (!rawStr) throw new Error('Documento vacío');
         const parsed = JSON.parse(rawStr);
         aplicarResumenNube(parsed, 'Firestore (Nube)');
-        actualizarFiltros();
         renderGraficoFichas();
         if (mostrarAlerta) alert('Datos actualizados desde Firestore.');
         return true;
@@ -1112,11 +1213,7 @@
       }
 
       const cargoNube = await leerCorteDesdeFirestore(false);
-      if (cargoNube) {
-        actualizarFiltros();
-        renderGraficoFichas();
-        return;
-      }
+      if (cargoNube) return;
 
       try {
         const resp = await fetch('./corte_actual.json', { cache: 'no-store' });
@@ -1124,7 +1221,6 @@
           const jsonCorte = await resp.json();
           if (jsonCorte.consolidadoOcu) {
             aplicarResumenNube(jsonCorte, 'corte_actual.json');
-            actualizarFiltros();
             renderGraficoFichas();
             return;
           }
@@ -1375,17 +1471,20 @@
         ...dataAgotaProcesada.map(d => d.jefatura),
         ...dataAlumnosProcesada.map(d => d.jefatura),
         ...rawFichas.map(r => obtenerJefaturaPorCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
+        ...((resumenNubeAplicado?.consolidadoOcu || []).map(c => c.jefatura)),
         ...((resumenNubeAplicado?.consolidadoReins || []).map(c => c.jefatura))
       ])).filter(Boolean).sort();
 
       const carreras = Array.from(new Set([
         ...dataAlumnosProcesada.map(d => d.carrera),
-        ...rawFichas.map(r => limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA'])))
+        ...rawFichas.map(r => limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
+        ...((resumenNubeAplicado?.desgloseReins || []).map(f => f.carrera))
       ])).filter(Boolean).sort();
 
       const planes = Array.from(new Set([
         ...dataAgotaProcesada.map(d => d.plan),
-        ...dataAlumnosProcesada.map(d => d.plan)
+        ...dataAlumnosProcesada.map(d => d.plan),
+        ...((resumenNubeAplicado?.desgloseOcu || []).map(f => String(f.plan)))
       ])).filter(Boolean).sort((a, b) => Number(a) - Number(b));
 
       const selOcuJ = document.getElementById('filOcuJefatura');
@@ -1415,7 +1514,11 @@
     }
 
     function renderOcupabilidad() {
-      if (resumenNubeAplicado && rawAgota.length === 0) return;
+      if (dataAgotaProcesada.length === 0 && resumenNubeAplicado) {
+        pintarTablasOcupabilidadDesdeResumen(resumenNubeAplicado);
+        return;
+      }
+
       const mod = document.getElementById('filOcuModalidad').value;
       const jef = document.getElementById('filOcuJefatura').value;
       const plan = document.getElementById('filOcuPlan').value;
@@ -1426,10 +1529,10 @@
       const filtrados = dataAgotaProcesada.filter(d => {
         if (mod !== 'TODAS' && d.modalidad !== mod) return false;
         if (jef !== 'TODAS' && d.jefatura !== jef) return false;
-        if (plan !== 'TODOS' && d.plan !== plan) return false;
+        if (plan !== 'TODOS' && String(d.plan) !== plan) return false;
         if (turno !== 'TODOS' && d.letraTurno !== turno) return false;
         if (web !== 'TODOS' && d.publicadoWeb !== web) return false;
-        if (q && !(d.secuencia.toLowerCase().includes(q) || d.materia.toLowerCase().includes(q) || d.nombreMateria.toLowerCase().includes(q) || d.docente.toLowerCase().includes(q))) return false;
+        if (q && !(d.secuencia.toLowerCase().includes(q) || d.materia.toLowerCase().includes(q) || d.nombreMateria.toLowerCase().includes(q) || (d.docente || '').toLowerCase().includes(q))) return false;
         return true;
       });
 

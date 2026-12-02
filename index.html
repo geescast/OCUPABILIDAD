@@ -857,6 +857,7 @@
 
       dataAlumnosProcesada.forEach(d => {
         const jefCar = obtenerJefaturaPorCarrera(d.carrera);
+        const carUnif = limpiarNombreCarrera(d.carrera);
         if (!consReinsCarreraMap.has(jefCar)) {
           consReinsCarreraMap.set(jefCar, { jefatura: jefCar, unicos: new Set(), mat: 0 });
         }
@@ -864,10 +865,10 @@
         c.unicos.add(d.boleta);
         c.mat++;
 
-        const k = `${jefCar}|${d.modalidad}|${d.plan}|${d.carrera}`;
+        const k = `${jefCar}|${d.modalidad}|${d.plan}|${carUnif}`;
         if (!desgloseReinsCarreraMap.has(k)) {
           desgloseReinsCarreraMap.set(k, {
-            jefatura: jefCar, modalidad: d.modalidad, plan: d.plan, carrera: d.carrera,
+            jefatura: jefCar, modalidad: d.modalidad, plan: d.plan, carrera: carUnif,
             all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0
           });
         }
@@ -879,7 +880,6 @@
         item.mat++;
       });
 
-      // Resumen compacto de fichas para compartir en nube
       const boletasInscritasHorarios = new Set(dataAlumnosProcesada.map(d => String(d.boleta || '').trim()));
       const fichasMap = new Map();
       rawFichas.forEach(r => {
@@ -1096,11 +1096,16 @@
       const jefReins = document.getElementById('filReinsJefatura').value;
       const carReins = document.getElementById('filReinsCarrera').value;
 
-      const fuenteDesg = res.desgloseReinsCarrera || res.desgloseReins || [];
+      const fuenteDesg = (res.desgloseReinsCarrera || res.desgloseReins || []).map(f => ({
+        ...f,
+        jefatura: obtenerJefaturaPorCarrera(f.carrera || f.jefatura),
+        carrera: limpiarNombreCarrera(f.carrera || '')
+      }));
+
       const desgFiltrado = fuenteDesg.filter(f => {
         if (modReins !== 'TODAS' && f.modalidad !== modReins) return false;
         if (jefReins !== 'TODAS' && f.jefatura !== jefReins) return false;
-        if (carReins !== 'TODAS' && f.carrera && f.carrera !== carReins) return false;
+        if (carReins !== 'TODAS' && f.carrera !== carReins) return false;
         return true;
       });
 
@@ -1118,23 +1123,17 @@
         <td class="px-3 py-2 text-right font-mono">${(f.mat || 0).toLocaleString()}</td>
       </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
 
-      let consBase = [];
-      if (modReins === 'TODAS' && carReins === 'TODAS' && Array.isArray(res.consolidadoReinsCarrera) && res.consolidadoReinsCarrera.length > 0) {
-        consBase = res.consolidadoReinsCarrera;
-      } else {
-        const mapCons = new Map();
-        desgFiltrado.forEach(f => {
-          if (!mapCons.has(f.jefatura)) {
-            mapCons.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, mat: 0 });
-          }
-          const it = mapCons.get(f.jefatura);
-          it.unicos += f.all || 0;
-          it.mat += f.mat || 0;
-        });
-        consBase = Array.from(mapCons.values());
-      }
+      const mapCons = new Map();
+      desgFiltrado.forEach(f => {
+        if (!mapCons.has(f.jefatura)) {
+          mapCons.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, mat: 0 });
+        }
+        const it = mapCons.get(f.jefatura);
+        it.unicos += f.all || 0;
+        it.mat += f.mat || 0;
+      });
 
-      const consReinsRows = ordenarArreglo(consBase.filter(c => jefReins === 'TODAS' || c.jefatura === jefReins), 'consReins');
+      const consReinsRows = ordenarArreglo(Array.from(mapCons.values()).filter(c => jefReins === 'TODAS' || c.jefatura === jefReins), 'consReins');
       actualizarIndicadoresOrden('consReins');
 
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = consReinsRows.map(c => `<tr class="hover:bg-slate-50">
@@ -1283,12 +1282,25 @@
       recalcularTodo();
     }
 
+    // Limpia prefijos de letra/guion, LICENCIATURA y NO ESC para unificar carreras
     function limpiarNombreCarrera(carrera) {
-      return String(carrera || '')
+      let s = String(carrera || '')
         .replace(/\bLICENCIATURA\s+(EN\s+)?/gi, '')
+        .replace(/\bNO\s+ESC\b/gi, '')
         .replace(/\s+/g, ' ')
         .trim()
         .toUpperCase();
+
+      const pref = s.substring(0, 2);
+      if (pref === 'A-' || pref === 'D-') return 'ADMINISTRACIÓN Y DESARROLLO EMPRESARIAL';
+      if (pref === 'C-' || pref === 'O-') return 'CONTADOR PÚBLICO';
+      if (pref === 'L-' || pref === 'R-') return 'RELACIONES COMERCIALES';
+      if (pref === 'E-' || pref === 'N-') return 'NEGOCIOS INTERNACIONALES';
+      if (pref === 'I-') return 'COMERCIO INTERNACIONAL';
+      if (pref === 'G-') return 'NEGOCIOS DIGITALES';
+      if (pref === 'M-') return 'MERCADOTECNIA DIGITAL';
+
+      return s.replace(/^[A-Z]-/, '').trim();
     }
 
     function obtenerModalidad(secuencia) {
@@ -1308,9 +1320,14 @@
 
     function obtenerJefaturaPorCarrera(carrera) {
       const carLimpia = limpiarNombreCarrera(carrera);
-      const prefijoCarrera = carLimpia.substring(0, 2);
-      const regla = reglasJefatura.find(r => r.prefijos.includes(prefijoCarrera));
-      return regla ? regla.jefatura : `Jefatura ${carLimpia}`;
+      if (carLimpia === 'ADMINISTRACIÓN Y DESARROLLO EMPRESARIAL') return 'Jefatura de Administración y Desarrollo Empresarial';
+      if (carLimpia === 'CONTADOR PÚBLICO') return 'Jefatura de Contador Público';
+      if (carLimpia === 'RELACIONES COMERCIALES') return 'Jefatura de Relaciones Comerciales';
+      if (carLimpia === 'NEGOCIOS INTERNACIONALES') return 'Jefatura de Negocios Internacionales';
+      if (carLimpia === 'COMERCIO INTERNACIONAL') return 'Jefatura de Comercio Internacional';
+      if (carLimpia === 'NEGOCIOS DIGITALES') return 'Jefatura de Negocios Digitales';
+      if (carLimpia === 'MERCADOTECNIA DIGITAL') return 'Jefatura de Mercadotecnia Digital';
+      return `Jefatura ${carLimpia}`;
     }
 
     function analizarRegistro(carrera, plan, secuencia) {
@@ -1509,8 +1526,8 @@
       const jefaturasCarrera = Array.from(new Set([
         ...dataAlumnosProcesada.map(d => obtenerJefaturaPorCarrera(d.carrera)),
         ...rawFichas.map(r => obtenerJefaturaPorCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
-        ...((resumenNubeAplicado?.consolidadoReinsCarrera || []).map(c => c.jefatura)),
-        ...((resumenNubeAplicado?.resumenFichas || []).map(f => f.jefatura))
+        ...((resumenNubeAplicado?.consolidadoReinsCarrera || []).map(c => obtenerJefaturaPorCarrera(c.jefatura))),
+        ...((resumenNubeAplicado?.resumenFichas || []).map(f => obtenerJefaturaPorCarrera(f.jefatura)))
       ])).filter(Boolean).sort();
 
       const jefaturasOcu = Array.from(new Set([
@@ -1519,10 +1536,10 @@
       ])).filter(Boolean).sort();
 
       const carreras = Array.from(new Set([
-        ...dataAlumnosProcesada.map(d => d.carrera),
+        ...dataAlumnosProcesada.map(d => limpiarNombreCarrera(d.carrera)),
         ...rawFichas.map(r => limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
-        ...((resumenNubeAplicado?.desgloseReinsCarrera || []).map(f => f.carrera)),
-        ...((resumenNubeAplicado?.resumenFichas || []).map(f => f.carrera))
+        ...((resumenNubeAplicado?.desgloseReinsCarrera || []).map(f => limpiarNombreCarrera(f.carrera))),
+        ...((resumenNubeAplicado?.resumenFichas || []).map(f => limpiarNombreCarrera(f.carrera)))
       ])).filter(Boolean).sort();
 
       const planes = Array.from(new Set([
@@ -1716,7 +1733,11 @@
         });
         registrosBase = Array.from(mapFichas.values());
       } else if (Array.isArray(resumenNubeAplicado?.resumenFichas) && resumenNubeAplicado.resumenFichas.length > 0) {
-        registrosBase = resumenNubeAplicado.resumenFichas;
+        registrosBase = resumenNubeAplicado.resumenFichas.map(f => ({
+          ...f,
+          carrera: limpiarNombreCarrera(f.carrera),
+          jefatura: obtenerJefaturaPorCarrera(f.carrera || f.jefatura)
+        }));
       } else {
         document.getElementById('kpiFichasTotal').textContent = '0';
         document.getElementById('kpiFichasAvanceSub').textContent = 'Sin archivo de fichas';
@@ -1742,7 +1763,7 @@
       const agruparPorCarrera = car !== 'TODAS';
       const porGrupo = new Map();
       filtrados.forEach(v => {
-        const etiqueta = agruparPorCarrera ? `${v.carrera} (${v.jefatura})` : v.jefatura;
+        const etiqueta = agruparPorCarrera ? v.carrera : v.jefatura;
         if (!porGrupo.has(etiqueta)) {
           porGrupo.set(etiqueta, { etiqueta, fichas: 0, si: 0, enHorarios: 0 });
         }
@@ -1824,9 +1845,10 @@
 
       const filtrados = dataAlumnosProcesada.filter(d => {
         const jefCar = obtenerJefaturaPorCarrera(d.carrera);
+        const carUnif = limpiarNombreCarrera(d.carrera);
         if (mod !== 'TODAS' && d.modalidad !== mod) return false;
         if (jef !== 'TODAS' && jefCar !== jef) return false;
-        if (car !== 'TODAS' && d.carrera !== car) return false;
+        if (car !== 'TODAS' && carUnif !== car) return false;
         return true;
       });
 

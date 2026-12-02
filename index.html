@@ -336,7 +336,7 @@
         </div>
       </div>
 
-      <!-- Detalle por Grupo (incluye columna WEB) -->
+      <!-- Detalle por Grupo -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-slate-800">Detalle de Grupos (<span id="countDetalleOcu">0</span> registros)</h2>
@@ -397,7 +397,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-sm font-bold text-slate-800">Gráfico de Avance de Reinscripción vs. Fichas Publicadas por Jefatura</h2>
-            <p id="subtituloGraficoFichas" class="text-xs text-slate-500">Compara alumnos con ficha publicada contra marcados como inscritos en periodo actual (SI) y cruce con horarios de alumnos</p>
+            <p class="text-xs text-slate-500">Compara alumnos con ficha publicada por jefatura contra marcados como inscritos en periodo actual (SI) y cruce con horarios de alumnos</p>
           </div>
           <div class="flex items-center gap-3 text-[11px]">
             <span class="inline-flex items-center gap-1.5 font-semibold text-teal-800"><span class="w-3 h-3 rounded-xs bg-[#2B827D] inline-block"></span> Inscritos (SI en Fichas)</span>
@@ -950,7 +950,8 @@
         <td class="px-3 py-2 text-right font-mono">${c.mat.toLocaleString()}</td>
       </tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>';
 
-      const desgReinsRows = ordenarArreglo(res.desgloseReins || [], 'desgReins');
+      const modReins = document.getElementById('filReinsModalidad').value;
+      const desgReinsRows = ordenarArreglo((res.desgloseReins || []).filter(f => modReins === 'TODAS' || f.modalidad === modReins), 'desgReins');
       actualizarIndicadoresOrden('desgReins');
 
       document.getElementById('tbodyReinscripciones').innerHTML = desgReinsRows.map(f => `<tr class="hover:bg-slate-50">
@@ -962,7 +963,7 @@
         <td class="px-3 py-2 text-right font-mono">${f.x.toLocaleString()}</td>
         <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${f.all.toLocaleString()}</td>
         <td class="px-3 py-2 text-right font-mono">${f.mat.toLocaleString()}</td>
-      </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>';
+      </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
 
       const mc = res.movimientosCount || { cambios: 0, altas: 0, bajas: 0 };
       document.getElementById('kpiMovCambios').textContent = (mc.cambios || 0).toLocaleString();
@@ -1131,11 +1132,17 @@
       return false;
     }
 
+    function obtenerJefaturaPorCarrera(carrera) {
+      const carLimpia = limpiarNombreCarrera(carrera);
+      const prefijoCarrera = carLimpia.substring(0, 2);
+      const regla = reglasJefatura.find(r => r.prefijos.includes(prefijoCarrera));
+      return regla ? regla.jefatura : `Jefatura ${carLimpia}`;
+    }
+
     function analizarRegistro(carrera, plan, secuencia) {
       const carLimpia = limpiarNombreCarrera(carrera);
       const sec = String(secuencia || '').trim().toUpperCase();
       const pl = String(plan || '').trim();
-      const prefijoCarrera = carLimpia.substring(0, 2);
       const letraTurno = sec.length >= 3 ? sec.charAt(2) : '';
 
       const modalidad = obtenerModalidad(sec);
@@ -1149,8 +1156,7 @@
       } else if (modalidad === 'NO ESCOLARIZADA' && agruparNoEsc) {
         jefatura = 'Jefatura de Modalidad No Escolarizada';
       } else {
-        const regla = reglasJefatura.find(r => r.prefijos.includes(prefijoCarrera));
-        jefatura = regla ? regla.jefatura : `Jefatura ${carLimpia}`;
+        jefatura = obtenerJefaturaPorCarrera(carrera);
       }
 
       return { modalidad, letraTurno, formacionBasica, jefatura, plan: pl, secuencia: sec, carrera: carLimpia };
@@ -1494,17 +1500,14 @@
         const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
         if (!boleta || mapFichas.has(boleta)) return;
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
-        const plan = String(normalizarColumna(r, ['Plan_Estud', 'Plan_estud', 'PLAN_ESTUD'])).trim();
-        const turno = String(normalizarColumna(r, ['Turno', 'TURNO'])).trim().toUpperCase();
-        const secRef = turno === 'X' ? '1XX0' : turno === 'V' ? '1XV0' : '1XM0';
-        const info = analizarRegistro(carrera, plan, secRef);
+        const jefatura = obtenerJefaturaPorCarrera(carrera);
 
         const inscActual = String(normalizarColumna(r, ['Inscrito periodo escolar actual'])).trim().toUpperCase();
         const marcadoSI = inscActual.startsWith('SI');
         const enHorarios = boletasInscritasHorarios.has(boleta);
 
         mapFichas.set(boleta, {
-          jefatura: info.jefatura,
+          jefatura,
           marcadoSI,
           enHorarios
         });
@@ -1567,7 +1570,11 @@
     }
 
     function renderReinscripciones() {
-      if (resumenNubeAplicado && rawAlumnos.length === 0) return;
+      if (resumenNubeAplicado && rawAlumnos.length === 0) {
+        aplicarResumenNube(resumenNubeAplicado, document.getElementById('badgeOrigenDatos').textContent.replace('Origen:', '').trim());
+        renderGraficoFichas();
+        return;
+      }
       const mod = document.getElementById('filReinsModalidad').value;
       const filtrados = dataAlumnosProcesada.filter(d => mod === 'TODAS' || d.modalidad === mod);
 
@@ -1604,7 +1611,6 @@
 
       const totB = resumenAlumnosGlobal.length;
       const totM = filtrados.length;
-      const totFB = resumenAlumnosGlobal.filter(x => x.tieneFB).length;
 
       document.getElementById('kpiReinsBoletas').textContent = totB.toLocaleString();
       document.getElementById('kpiReinsMaterias').textContent = totM.toLocaleString();
@@ -1627,7 +1633,7 @@
       actualizarIndicadoresOrden('consReins');
 
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = filasConsR.length === 0
-        ? '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>'
+        ? '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos locales en esta sesión.</td></tr>'
         : filasConsR.map(c => `<tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
             <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${c.unicos.size.toLocaleString()}</td>
@@ -1656,7 +1662,7 @@
       actualizarIndicadoresOrden('desgReins');
 
       document.getElementById('tbodyReinscripciones').innerHTML = filas.length === 0
-        ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>'
+        ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados en esta sesión.</td></tr>'
         : filas.map(f => `<tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-semibold text-slate-800">${f.jefatura}</td>
             <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">${f.modalidad}</td>
@@ -1875,7 +1881,7 @@
         act.classList.remove('border-transparent', 'text-slate-600', 'font-medium');
         act.classList.add('border-[#6B1D3A]', 'text-[#6B1D3A]', 'font-semibold');
       }
-      if (tabId === 'reinscripciones') renderGraficoFichas();
+      if (tabId === 'reinscripciones') renderReinscripciones();
     }
 
     function abrirModalReglas() {

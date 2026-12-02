@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestión Escolar · Ocupabilidad, Reinscripciones y Movimientos SAES</title>
+  <title>Gestión Escolar · Ocupabilidad, Reinscripciones y Nivelación SAES</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -44,7 +44,7 @@
               Proyecto: seguimiento-reinscripciones
             </span>
           </div>
-          <p class="text-xs text-rose-100/85">Consulta compartida para Jefaturas · Resumen por Jefatura · Avance de Fichas y Reinscripciones</p>
+          <p class="text-xs text-rose-100/85">Consulta compartida para Jefaturas · Resumen por Jefatura · Control de Ocupabilidad, Reinscripciones y Nivelación</p>
         </div>
       </div>
 
@@ -93,81 +93,60 @@
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <!-- Archivo 1: Agota -->
-        <div class="lg:col-span-3">
+        <div class="lg:col-span-4">
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-            1. Reporte Agota (Ocupabilidad)
+            1. Reporte Agota (Ocupabilidad y Nivelación)
           </label>
           <div onclick="document.getElementById('inputAgota').click()"
-               class="border-2 border-dashed border-slate-300 hover:border-[#6B1D3A] rounded-lg p-2.5 cursor-pointer transition bg-slate-50/70 hover:bg-rose-50/30 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div id="iconAgota" class="w-8 h-8 rounded-lg bg-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
-                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+               class="border-2 border-dashed border-slate-300 hover:border-[#6B1D3A] rounded-lg p-3 cursor-pointer transition bg-slate-50/70 hover:bg-rose-50/30 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="iconAgota" class="w-9 h-9 rounded-lg bg-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
+                <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
               </div>
               <div class="min-w-0">
-                <p id="statusAgotaTitle" class="text-xs font-semibold text-slate-700 truncate">Seleccionar Agota (.xlsx/.csv)</p>
-                <p id="statusAgotaSub" class="text-[11px] text-slate-500 truncate">Cupo, Inscritos y Publicar en Web</p>
+                <p id="statusAgotaTitle" class="text-sm font-semibold text-slate-700 truncate">Seleccionar Agota (.xlsx / .csv)</p>
+                <p id="statusAgotaSub" class="text-xs text-slate-500 truncate">Cupo, Inscritos y Publicar en Web</p>
               </div>
             </div>
-            <span id="badgeAgota" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
+            <span id="badgeAgota" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
           </div>
           <input type="file" id="inputAgota" accept=".xlsx,.xls,.csv" class="hidden" onchange="procesarArchivo(this.files[0], 'agota')" />
         </div>
 
         <!-- Archivo 2: Horarios por Alumno -->
-        <div class="lg:col-span-3">
+        <div class="lg:col-span-4">
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-            2. Horarios por Alumno
+            2. Horarios por Alumno (Reinscripciones)
           </label>
           <div onclick="document.getElementById('inputAlumnos').click()"
-               class="border-2 border-dashed border-slate-300 hover:border-[#6B1D3A] rounded-lg p-2.5 cursor-pointer transition bg-slate-50/70 hover:bg-rose-50/30 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div id="iconAlumnos" class="w-8 h-8 rounded-lg bg-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
-                <i data-lucide="users" class="w-4 h-4"></i>
+               class="border-2 border-dashed border-slate-300 hover:border-[#6B1D3A] rounded-lg p-3 cursor-pointer transition bg-slate-50/70 hover:bg-rose-50/30 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="iconAlumnos" class="w-9 h-9 rounded-lg bg-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
+                <i data-lucide="users" class="w-5 h-5"></i>
               </div>
               <div class="min-w-0">
-                <p id="statusAlumnosTitle" class="text-xs font-semibold text-slate-700 truncate">Seleccionar Alumnos (.xlsx/.csv)</p>
-                <p id="statusAlumnosSub" class="text-[11px] text-slate-500 truncate">Reinscripciones y horarios</p>
+                <p id="statusAlumnosTitle" class="text-sm font-semibold text-slate-700 truncate">Seleccionar Alumnos (.xlsx / .csv)</p>
+                <p id="statusAlumnosSub" class="text-xs text-slate-500 truncate">Reinscripciones y horarios</p>
               </div>
             </div>
-            <span id="badgeAlumnos" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
+            <span id="badgeAlumnos" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
           </div>
           <input type="file" id="inputAlumnos" accept=".xlsx,.xls,.csv" class="hidden" onchange="procesarArchivo(this.files[0], 'alumnos')" />
         </div>
 
-        <!-- Archivo 3: Fichas Publicadas -->
-        <div class="lg:col-span-3">
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-            3. Fichas Publicadas (Citas)
-          </label>
-          <div onclick="document.getElementById('inputFichas').click()"
-               class="border-2 border-dashed border-slate-300 hover:border-[#6B1D3A] rounded-lg p-2.5 cursor-pointer transition bg-slate-50/70 hover:bg-rose-50/30 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div id="iconFichas" class="w-8 h-8 rounded-lg bg-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
-                <i data-lucide="calendar-check" class="w-4 h-4"></i>
-              </div>
-              <div class="min-w-0">
-                <p id="statusFichasTitle" class="text-xs font-semibold text-slate-700 truncate">Seleccionar Fichas (.xls/.xlsx)</p>
-                <p id="statusFichasSub" class="text-[11px] text-slate-500 truncate">Gráfico de avance vs. inscritos</p>
-              </div>
-            </div>
-            <span id="badgeFichas" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
-          </div>
-          <input type="file" id="inputFichas" accept=".xls,.xlsx,.csv,.html,.htm" class="hidden" onchange="procesarFichas(this.files[0])" />
-        </div>
-
         <!-- Opciones de reglas -->
-        <div class="lg:col-span-3 grid grid-cols-1 gap-1.5 border-t lg:border-t-0 lg:border-l border-slate-200 pt-2.5 lg:pt-0 lg:pl-3">
-          <label class="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1">
-            <input type="checkbox" id="chkJefFormacionBasica" checked onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-3.5 h-3.5 shrink-0">
+        <div class="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-2 border-t lg:border-t-0 lg:border-l border-slate-200 pt-3 lg:pt-0 lg:pl-4">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1.5">
+            <input type="checkbox" id="chkJefFormacionBasica" checked onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
             <span>Jef. Formación Básica</span>
           </label>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
-            <input type="checkbox" id="chkFiltrar20" checked onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-3.5 h-3.5 shrink-0">
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <input type="checkbox" id="chkFiltrar20" checked onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
             <span>Omitir reg. 20%</span>
           </label>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
-            <input type="checkbox" id="chkAgruparNoEsc" onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-3.5 h-3.5 shrink-0">
-            <span>Agrupar No Escolarizada</span>
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 sm:col-span-2">
+            <input type="checkbox" id="chkAgruparNoEsc" onchange="guardarPreferenciasYRecalcular()" class="rounded text-[#6B1D3A] focus:ring-[#6B1D3A] w-4 h-4 shrink-0">
+            <span>Agrupar toda Modalidad No Escolarizada en una Jefatura</span>
           </label>
         </div>
       </div>
@@ -186,17 +165,22 @@
         <button onclick="cambiarTab('reinscripciones')" id="tab-reinscripciones"
                 class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2">
           <i data-lucide="user-check" class="w-4 h-4"></i>
-          2. Reinscripciones y Avance de Fichas
+          2. Reinscripciones por Jefatura
+        </button>
+        <button onclick="cambiarTab('nivelacion')" id="tab-nivelacion"
+                class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          3. Nivelación de Materias
         </button>
         <button onclick="cambiarTab('movimientos')" id="tab-movimientos"
                 class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2">
           <i data-lucide="git-compare" class="w-4 h-4"></i>
-          3. Movimientos entre Cortes
+          4. Movimientos entre Cortes
         </button>
         <button onclick="cambiarTab('conciliacion')" id="tab-conciliacion"
                 class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2">
           <i data-lucide="scale" class="w-4 h-4"></i>
-          4. Conciliación y 80/20
+          5. Conciliación y 80/20
         </button>
       </div>
 
@@ -367,7 +351,7 @@
       </div>
     </div>
 
-    <!-- MÓDULO 2: REINSCRIPCIONES Y AVANCE DE FICHAS -->
+    <!-- MÓDULO 2: REINSCRIPCIONES POR JEFATURA -->
     <div id="panel-reinscripciones" class="tab-panel hidden space-y-5">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
@@ -381,9 +365,9 @@
           <p id="kpiReinsOmitidas20" class="text-[11px] text-slate-400 mt-0.5">Total neto del corte</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">Fichas Publicadas</p>
-          <p id="kpiFichasTotal" class="text-2xl font-extrabold text-teal-700 mt-1">0</p>
-          <p id="kpiFichasAvanceSub" class="text-[11px] text-slate-400 mt-0.5">0 marcados SI (0.0%)</p>
+          <p class="text-xs font-medium text-slate-500">Alumnos en Formación Básica</p>
+          <p id="kpiReinsFB" class="text-2xl font-extrabold text-amber-700 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Con al menos 1 materia de FB</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Carga Promedio</p>
@@ -392,55 +376,10 @@
         </div>
       </div>
 
-      <!-- Barra de Filtros y Orden para Reinscripciones y Avance de Fichas -->
-      <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-3 no-print">
-        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-600">
-          <i data-lucide="filter" class="w-3.5 h-3.5"></i> Filtros:
-        </div>
-        <select id="filReinsModalidad" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border">
-          <option value="TODAS">Modalidad: Todas</option>
-          <option value="ESCOLARIZADO">Escolarizado</option>
-          <option value="NO ESCOLARIZADA">No Escolarizada</option>
-        </select>
-        <select id="filReinsJefatura" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border max-w-xs">
-          <option value="TODAS">Jefatura: Todas</option>
-        </select>
-        <select id="filReinsCarrera" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border max-w-xs">
-          <option value="TODAS">Carrera: Todas</option>
-        </select>
-        <div class="flex items-center gap-1.5 ml-auto">
-          <span class="text-xs font-semibold text-slate-500">Orden gráfico:</span>
-          <select id="ordGraficoFichas" onchange="renderGraficoFichas()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border font-medium">
-            <option value="fichas_desc">Fichas / Volumen (Mayor a menor)</option>
-            <option value="pct_desc">% Avance SI (Mayor a menor)</option>
-            <option value="hor_desc">En Horarios (Mayor a menor)</option>
-            <option value="nombre_asc">Nombre (A - Z)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Gráfico de Avance: Fichas Publicadas vs Alumnos Inscritos -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 print-shadow-none">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 class="text-sm font-bold text-slate-800">Gráfico de Avance de Reinscripción vs. Fichas Publicadas (por Jefatura de Carrera)</h2>
-            <p class="text-xs text-slate-500">Compara alumnos con ficha publicada por jefatura de carrera contra marcados como inscritos en periodo actual (SI) y cruce con horarios de alumnos</p>
-          </div>
-          <div class="flex items-center gap-3 text-[11px]">
-            <span class="inline-flex items-center gap-1.5 font-semibold text-teal-800"><span class="w-3 h-3 rounded-xs bg-[#2B827D] inline-block"></span> Inscritos (SI en Fichas)</span>
-            <span class="inline-flex items-center gap-1.5 font-semibold text-blue-800"><span class="w-3 h-3 rounded-xs bg-[#1D4ED8] inline-block"></span> En Horarios Alumno</span>
-            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-600"><span class="w-3 h-3 rounded-xs bg-[#CBD5E1] inline-block"></span> Pendientes (NO)</span>
-          </div>
-        </div>
-        <div id="contenedorGraficoFichas" class="space-y-3 py-2">
-          <p class="text-xs text-slate-400 text-center py-6">Carga el archivo <strong>Fichas Públicadas.xls</strong> en el panel superior para visualizar el gráfico de avance.</p>
-        </div>
-      </div>
-
       <!-- Consolidado por Jefatura en Reinscripciones -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50">
-          <h2 class="text-sm font-bold text-slate-800">Resumen Consolidado por Jefatura de Carrera (Matrícula Única Reinscrita)</h2>
+          <h2 class="text-sm font-bold text-slate-800">Resumen Consolidado por Jefatura (Matrícula Única Reinscrita)</h2>
         </div>
         <div class="overflow-x-auto custom-scrollbar">
           <table class="w-full text-xs text-left">
@@ -448,11 +387,12 @@
               <tr>
                 <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('consReins', 'jefatura', 'text')">Jefatura <span id="sort-consReins-jefatura"></span></th>
                 <th class="px-3 py-2.5 text-right bg-rose-50/70 ipn-text-guinda sortable" onclick="ordenarTabla('consReins', 'unicos', 'num')">Alumnos Únicos <span id="sort-consReins-unicos"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consReins', 'fb', 'num')">Con Form. Básica <span id="sort-consReins-fb"></span></th>
                 <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consReins', 'mat', 'num')">Materias Netas <span id="sort-consReins-mat"></span></th>
               </tr>
             </thead>
             <tbody id="tbodyConsolidadoJefaturaReins" class="divide-y divide-slate-100">
-              <tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>
+              <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>
             </tbody>
           </table>
         </div>
@@ -462,9 +402,14 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Desglose por Jefatura de Carrera, Modalidad y Plan</h2>
-            <p class="text-xs text-slate-500">Concentrado de reinscripciones por jefatura de carrera y plan de estudios</p>
+            <h2 class="text-sm font-bold text-slate-800">Desglose por Jefatura, Modalidad y Plan</h2>
+            <p class="text-xs text-slate-500">Concentrado de reinscripciones por coordinación y plan de estudios</p>
           </div>
+          <select id="filReinsModalidad" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border no-print">
+            <option value="TODAS">Modalidad: Todas</option>
+            <option value="ESCOLARIZADO">Escolarizado</option>
+            <option value="NO ESCOLARIZADA">No Escolarizada</option>
+          </select>
         </div>
         <div class="overflow-x-auto custom-scrollbar">
           <table class="w-full text-xs text-left">
@@ -490,7 +435,7 @@
       <!-- Consulta Individual por Boleta -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden no-print">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
-          <h3 class="text-sm font-bold text-slate-800">Consulta Individual por Boleta</h3>
+          <h3 class="text-sm font-bold text-slate-800">Consulta Individual por Boleta (en sesión con archivo cargado)</h3>
           <div class="flex items-center gap-2 flex-wrap">
             <select id="filAlumnoJefaturaTabla" onchange="renderTablaAlumnos()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border">
               <option value="TODAS">Jefatura: Todas</option>
@@ -513,14 +458,98 @@
               </tr>
             </thead>
             <tbody id="tbodyAlumnos" class="divide-y divide-slate-100">
-              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">El detalle individual por boleta requiere cargar el archivo de Horarios por Alumno en este equipo.</td></tr>
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin datos individuales cargados en este navegador.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- MÓDULO 3: MOVIMIENTOS ENTRE CORTES -->
+    <!-- MÓDULO 3: NIVELACIÓN DE MATERIAS -->
+    <div id="panel-nivelacion" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Grupos Bajo Umbral</p>
+          <p id="kpiNivBajoUmbral" class="text-2xl font-extrabold text-rose-600 mt-1">0</p>
+          <p id="kpiNivUmbralSub" class="text-[11px] text-slate-400 mt-0.5">Menor a 15 alumnos</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Alumnos por Reubicar</p>
+          <p id="kpiNivAlumnosReub" class="text-2xl font-extrabold text-amber-700 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">En grupos bajo umbral</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Consolidables en Grupo Base</p>
+          <p id="kpiNivConsolidables" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Caben en cupo disponible</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Requieren Nivelar / Abrir</p>
+          <p id="kpiNivCompletar" class="text-2xl font-extrabold text-blue-700 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Faltantes para mínimo</p>
+        </div>
+      </div>
+
+      <!-- Controles de Nivelación -->
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-3 no-print">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+          <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Parámetros:
+        </div>
+        <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+          <span>Mínimo alumnos:</span>
+          <input type="number" id="inputMinimoNivelacion" value="15" min="1" max="100" onchange="renderNivelacion()"
+                 class="w-16 border-amber-300 rounded px-2 py-0.5 text-xs bg-white border font-mono font-bold text-center" />
+        </label>
+        <select id="filNivModalidad" onchange="renderNivelacion()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border">
+          <option value="TODAS">Modalidad: Todas</option>
+          <option value="ESCOLARIZADO">Escolarizado</option>
+          <option value="NO ESCOLARIZADA">No Escolarizada</option>
+        </select>
+        <select id="filNivJefatura" onchange="renderNivelacion()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border max-w-xs">
+          <option value="TODAS">Jefatura: Todas</option>
+        </select>
+        <select id="filNivPlan" onchange="renderNivelacion()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 border">
+          <option value="TODOS">Plan: Todos</option>
+        </select>
+        <input type="text" id="filNivBuscar" oninput="renderNivelacion()" placeholder="Buscar clave, materia o secuencia (ej. L201, 2LX36)..."
+               class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-slate-50 border flex-1 min-w-[200px]" />
+      </div>
+
+      <!-- Tabla de Propuesta de Nivelación y Consolidación -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+        <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Propuesta de Nivelación y Consolidación por Materia</h2>
+            <p class="text-xs text-slate-500">Compara grupos con baja inscripción frente a otros grupos de la misma materia, plan y modalidad</p>
+          </div>
+          <span id="countNivelacion" class="text-xs font-semibold text-slate-600">0 casos</span>
+        </div>
+        <div class="overflow-x-auto max-h-[500px] custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('nivelacion', 'modalidad', 'text')">Modalidad <span id="sort-nivelacion-modalidad"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('nivelacion', 'jefatura', 'text')">Jefatura <span id="sort-nivelacion-jefatura"></span></th>
+                <th class="px-3 py-2.5 text-center sortable" onclick="ordenarTabla('nivelacion', 'plan', 'num')">Plan <span id="sort-nivelacion-plan"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('nivelacion', 'materia', 'text')">Clave <span id="sort-nivelacion-materia"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('nivelacion', 'nombreMateria', 'text')">Unidad de Aprendizaje <span id="sort-nivelacion-nombreMateria"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('nivelacion', 'secuenciaBaja', 'text')">Grupo Bajo <span id="sort-nivelacion-secuenciaBaja"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('nivelacion', 'inscritosBaja', 'num')">Insc. Bajo <span id="sort-nivelacion-inscritosBaja"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('nivelacion', 'secuenciaBase', 'text')">Grupo Base <span id="sort-nivelacion-secuenciaBase"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('nivelacion', 'inscritosBase', 'num')">Insc. Base <span id="sort-nivelacion-inscritosBase"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('nivelacion', 'dispBase', 'num')">Disp. Base <span id="sort-nivelacion-dispBase"></span></th>
+                <th class="px-3 py-2.5 text-center">Acción Sugerida</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyNivelacion" class="divide-y divide-slate-100">
+              <tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 4: MOVIMIENTOS ENTRE CORTES -->
     <div id="panel-movimientos" class="tab-panel hidden space-y-5">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -576,7 +605,7 @@
       </div>
     </div>
 
-    <!-- MÓDULO 4: CONCILIACIÓN Y AUDITORÍA 80/20 -->
+    <!-- MÓDULO 5: CONCILIACIÓN Y AUDITORÍA 80/20 -->
     <div id="panel-conciliacion" class="tab-panel hidden space-y-5">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80">
@@ -658,12 +687,12 @@
     let rawAgota = [];
     let rawAlumnos = [];
     let rawAlumnosAnterior = [];
-    let rawFichas = [];
     let dataAgotaProcesada = [];
     let dataAlumnosProcesada = [];
     let dataMovimientos = [];
     let grupos8020Detectados = [];
     let resumenAlumnosGlobal = [];
+    let ultimoListadoNivelacion = [];
     let boletasExpandidas = new Set();
     let nombreJefaturaFB = 'Jefatura de Formación Básica';
     let timestampCorte = '';
@@ -676,6 +705,7 @@
       consReins: { col: null, dir: 'desc', tipo: 'num' },
       desgReins: { col: null, dir: 'asc', tipo: 'text' },
       alumnos: { col: null, dir: 'asc', tipo: 'text' },
+      nivelacion: { col: 'inscritosBaja', dir: 'asc', tipo: 'num' },
       movimientos: { col: null, dir: 'asc', tipo: 'text' }
     };
 
@@ -756,6 +786,8 @@
         renderReinscripciones();
       } else if (tablaKey === 'alumnos') {
         renderTablaAlumnos();
+      } else if (tablaKey === 'nivelacion') {
+        renderNivelacion();
       } else if (tablaKey === 'movimientos') {
         renderMovimientos();
       }
@@ -799,16 +831,13 @@
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).clear();
       } catch (e) {}
-      rawAgota = []; rawAlumnos = []; rawAlumnosAnterior = []; rawFichas = []; resumenNubeAplicado = null; boletasExpandidas.clear();
-      document.getElementById('statusAgotaTitle').textContent = 'Seleccionar Agota (.xlsx/.csv)';
+      rawAgota = []; rawAlumnos = []; rawAlumnosAnterior = []; resumenNubeAplicado = null; boletasExpandidas.clear();
+      document.getElementById('statusAgotaTitle').textContent = 'Seleccionar Agota (.xlsx / .csv)';
       document.getElementById('badgeAgota').textContent = 'Pendiente';
-      document.getElementById('badgeAgota').className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0';
-      document.getElementById('statusAlumnosTitle').textContent = 'Seleccionar Alumnos (.xlsx/.csv)';
+      document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0';
+      document.getElementById('statusAlumnosTitle').textContent = 'Seleccionar Alumnos (.xlsx / .csv)';
       document.getElementById('badgeAlumnos').textContent = 'Pendiente';
-      document.getElementById('badgeAlumnos').className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0';
-      document.getElementById('statusFichasTitle').textContent = 'Seleccionar Fichas (.xls/.xlsx)';
-      document.getElementById('badgeFichas').textContent = 'Pendiente';
-      document.getElementById('badgeFichas').className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0';
+      document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0';
       document.getElementById('badgeCorteAnterior').textContent = 'Corte Anterior: No cargado';
       document.getElementById('bannerConsultaJefatura').classList.add('hidden');
       document.getElementById('panelCargaArchivos').classList.remove('hidden');
@@ -852,59 +881,25 @@
         fb: d.formacionBasica ? 1 : 0
       }));
 
-      const consReinsCarreraMap = new Map();
-      const desgloseReinsCarreraMap = new Map();
-
+      const consReinsMap = new Map();
       dataAlumnosProcesada.forEach(d => {
-        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
-        const carUnif = limpiarNombreCarrera(d.carrera);
-        if (!consReinsCarreraMap.has(jefCar)) {
-          consReinsCarreraMap.set(jefCar, { jefatura: jefCar, unicos: new Set(), mat: 0 });
-        }
-        const c = consReinsCarreraMap.get(jefCar);
+        if (!consReinsMap.has(d.jefatura)) consReinsMap.set(d.jefatura, { jefatura: d.jefatura, unicos: new Set(), fb: new Set(), mat: 0 });
+        const c = consReinsMap.get(d.jefatura);
         c.unicos.add(d.boleta);
+        if (d.formacionBasica) c.fb.add(d.boleta);
         c.mat++;
+      });
 
-        const k = `${jefCar}|${d.modalidad}|${d.plan}|${carUnif}`;
-        if (!desgloseReinsCarreraMap.has(k)) {
-          desgloseReinsCarreraMap.set(k, {
-            jefatura: jefCar, modalidad: d.modalidad, plan: d.plan, carrera: carUnif,
-            all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0
-          });
-        }
-        const item = desgloseReinsCarreraMap.get(k);
+      const desgloseReinsMap = new Map();
+      dataAlumnosProcesada.forEach(d => {
+        const k = `${d.jefatura}|${d.modalidad}|${d.plan}`;
+        if (!desgloseReinsMap.has(k)) desgloseReinsMap.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
+        const item = desgloseReinsMap.get(k);
         item.all.add(d.boleta);
         if (d.letraTurno === 'M') item.m.add(d.boleta);
         else if (d.letraTurno === 'V') item.v.add(d.boleta);
         else if (d.letraTurno === 'X') item.x.add(d.boleta);
         item.mat++;
-      });
-
-      const boletasInscritasHorarios = new Set(dataAlumnosProcesada.map(d => String(d.boleta || '').trim()));
-      const fichasMap = new Map();
-      rawFichas.forEach(r => {
-        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
-        if (!boleta || fichasMap.has(boleta)) return;
-        const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
-        const jefatura = obtenerJefaturaPorCarrera(carrera);
-        const turno = String(normalizarColumna(r, ['Turno', 'TURNO'])).trim().toUpperCase();
-        const modalidad = turno === 'X' ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
-        const inscActual = String(normalizarColumna(r, ['Inscrito periodo escolar actual'])).trim().toUpperCase();
-        fichasMap.set(boleta, {
-          jefatura, carrera, modalidad,
-          si: inscActual.startsWith('SI') ? 1 : 0,
-          hor: boletasInscritasHorarios.has(boleta) ? 1 : 0
-        });
-      });
-
-      const aggFichas = new Map();
-      fichasMap.forEach(v => {
-        const k = `${v.jefatura}|${v.modalidad}|${v.carrera}`;
-        if (!aggFichas.has(k)) aggFichas.set(k, { jefatura: v.jefatura, modalidad: v.modalidad, carrera: v.carrera, fichas: 0, si: 0, hor: 0 });
-        const it = aggFichas.get(k);
-        it.fichas++;
-        it.si += v.si;
-        it.hor += v.hor;
       });
 
       return {
@@ -918,19 +913,19 @@
           saturados: dataAgotaProcesada.filter(d => d.cupo > 0 && d.inscritos >= d.cupo).length,
           ceros: dataAgotaProcesada.filter(d => d.inscritos === 0).length,
           boletasUnicas: resumenAlumnosGlobal.length,
-          materiasNetas: dataAlumnosProcesada.length
+          materiasNetas: dataAlumnosProcesada.length,
+          alumnosFB: resumenAlumnosGlobal.filter(x => x.tieneFB).length
         },
         gruposCompactos,
         consolidadoOcu: Array.from(consOcuMap.values()),
         desgloseOcu: Array.from(desgloseOcuMap.values()),
-        consolidadoReinsCarrera: Array.from(consReinsCarreraMap.values()).map(c => ({
-          jefatura: c.jefatura, unicos: c.unicos.size, mat: c.mat
+        consolidadoReins: Array.from(consReinsMap.values()).map(c => ({
+          jefatura: c.jefatura, unicos: c.unicos.size, fb: c.fb.size, mat: c.mat
         })),
-        desgloseReinsCarrera: Array.from(desgloseReinsCarreraMap.values()).map(f => ({
-          jefatura: f.jefatura, modalidad: f.modalidad, plan: f.plan, carrera: f.carrera,
+        desgloseReins: Array.from(desgloseReinsMap.values()).map(f => ({
+          jefatura: f.jefatura, modalidad: f.modalidad, plan: f.plan,
           m: f.m.size, v: f.v.size, x: f.x.size, all: f.all.size, mat: f.mat
         })),
-        resumenFichas: Array.from(aggFichas.values()),
         movimientosCount: {
           cambios: dataMovimientos.filter(m => m.tipo === 'CAMBIO_GRUPO').length,
           altas: dataMovimientos.filter(m => m.tipo === 'ALTA').length,
@@ -982,6 +977,7 @@
 
       if (dataAgotaProcesada.length > 0) {
         renderOcupabilidad();
+        renderNivelacion();
       } else {
         const k = res.kpis || {};
         const pct = (k.cupo || 0) > 0 ? ((k.inscritos || 0) / k.cupo) * 100 : 0;
@@ -1000,6 +996,7 @@
       const totM = res.kpis?.materiasNetas || 0;
       document.getElementById('kpiReinsBoletas').textContent = totB.toLocaleString();
       document.getElementById('kpiReinsMaterias').textContent = totM.toLocaleString();
+      document.getElementById('kpiReinsFB').textContent = (res.kpis?.alumnosFB || 0).toLocaleString();
       document.getElementById('kpiReinsPromedio').textContent = totB > 0 ? (totM / totB).toFixed(2) : '0.00';
 
       pintarTablasReinscripcionesDesdeNube(res);
@@ -1042,18 +1039,6 @@
       })), 'consOcu');
       actualizarIndicadoresOrden('consOcu');
 
-      const totGrupos = consOcuRows.reduce((a, b) => a + b.grupos, 0);
-      const totCupo = consOcuRows.reduce((a, b) => a + b.cupo, 0);
-      const totIns = consOcuRows.reduce((a, b) => a + b.inscritos, 0);
-      const pctTot = totCupo > 0 ? (totIns / totCupo) * 100 : 0;
-
-      document.getElementById('kpiAgotaGrupos').textContent = totGrupos.toLocaleString();
-      document.getElementById('kpiAgotaCupo').textContent = totCupo.toLocaleString();
-      document.getElementById('kpiAgotaInscritos').textContent = totIns.toLocaleString();
-      document.getElementById('kpiAgotaDisp').textContent = `${(totCupo - totIns).toLocaleString()} disponibles`;
-      document.getElementById('kpiAgotaPct').textContent = `${pctTot.toFixed(1)}%`;
-      document.getElementById('barAgotaPct').style.width = `${Math.min(100, pctTot)}%`;
-
       document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = consOcuRows.map(r => {
         const p = r.pctOcup.toFixed(1);
         return `<tr class="hover:bg-slate-50">
@@ -1093,26 +1078,10 @@
     function pintarTablasReinscripcionesDesdeNube(res) {
       if (!res) return;
       const modReins = document.getElementById('filReinsModalidad').value;
-      const jefReins = document.getElementById('filReinsJefatura').value;
-      const carReins = document.getElementById('filReinsCarrera').value;
-
-      const fuenteDesg = (res.desgloseReinsCarrera || res.desgloseReins || []).map(f => ({
-        ...f,
-        jefatura: obtenerJefaturaPorCarrera(f.carrera || f.jefatura),
-        carrera: limpiarNombreCarrera(f.carrera || '')
-      }));
-
-      const desgFiltrado = fuenteDesg.filter(f => {
-        if (modReins !== 'TODAS' && f.modalidad !== modReins) return false;
-        if (jefReins !== 'TODAS' && f.jefatura !== jefReins) return false;
-        if (carReins !== 'TODAS' && f.carrera !== carReins) return false;
-        return true;
-      });
-
-      const desgReinsRows = ordenarArreglo(desgFiltrado, 'desgReins');
+      const desgFiltrado = ordenarArreglo((res.desgloseReins || []).filter(f => modReins === 'TODAS' || f.modalidad === modReins), 'desgReins');
       actualizarIndicadoresOrden('desgReins');
 
-      document.getElementById('tbodyReinscripciones').innerHTML = desgReinsRows.map(f => `<tr class="hover:bg-slate-50">
+      document.getElementById('tbodyReinscripciones').innerHTML = desgFiltrado.map(f => `<tr class="hover:bg-slate-50">
         <td class="px-3 py-2 font-semibold text-slate-800">${f.jefatura}</td>
         <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">${f.modalidad}</td>
         <td class="px-3 py-2 text-center font-mono font-bold">${f.plan}</td>
@@ -1123,28 +1092,19 @@
         <td class="px-3 py-2 text-right font-mono">${(f.mat || 0).toLocaleString()}</td>
       </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
 
-      const mapCons = new Map();
-      desgFiltrado.forEach(f => {
-        if (!mapCons.has(f.jefatura)) {
-          mapCons.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, mat: 0 });
-        }
-        const it = mapCons.get(f.jefatura);
-        it.unicos += f.all || 0;
-        it.mat += f.mat || 0;
-      });
-
-      const consReinsRows = ordenarArreglo(Array.from(mapCons.values()).filter(c => jefReins === 'TODAS' || c.jefatura === jefReins), 'consReins');
+      const consReinsRows = ordenarArreglo(res.consolidadoReins || [], 'consReins');
       actualizarIndicadoresOrden('consReins');
 
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = consReinsRows.map(c => `<tr class="hover:bg-slate-50">
         <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
         <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${(c.unicos || 0).toLocaleString()}</td>
+        <td class="px-3 py-2 text-right font-mono text-amber-700">${(c.fb || 0).toLocaleString()}</td>
         <td class="px-3 py-2 text-right font-mono">${(c.mat || 0).toLocaleString()}</td>
-      </tr>`).join('') || '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
+      </tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos publicados.</td></tr>';
     }
 
     async function publicarCorteAFirestore() {
-      if (rawAgota.length === 0 && rawAlumnos.length === 0 && rawFichas.length === 0) {
+      if (rawAgota.length === 0 && rawAlumnos.length === 0) {
         alert('Primero carga al menos un reporte SAES en el panel de carga.');
         return;
       }
@@ -1182,7 +1142,6 @@
         if (!rawStr) throw new Error('Documento vacío');
         const parsed = JSON.parse(rawStr);
         aplicarResumenNube(parsed, 'Firestore (Nube)');
-        renderGraficoFichas();
         if (mostrarAlerta) alert('Datos actualizados desde Firestore.');
         return true;
       } catch (e) {
@@ -1192,7 +1151,7 @@
     }
 
     function descargarCorteJSON() {
-      if (rawAgota.length === 0 && rawAlumnos.length === 0 && rawFichas.length === 0) {
+      if (rawAgota.length === 0 && rawAlumnos.length === 0) {
         alert('Primero carga al menos un reporte SAES.');
         return;
       }
@@ -1218,29 +1177,21 @@
       const savedAgota = await leerDeDB('agota');
       const savedAlumnos = await leerDeDB('alumnos');
       const savedAnterior = await leerDeDB('anterior');
-      const savedFichas = await leerDeDB('fichas');
-
-      if (savedFichas) {
-        rawFichas = Array.isArray(savedFichas) ? savedFichas : (Array.isArray(savedFichas.rows) ? savedFichas.rows : []);
-        if (rawFichas.length > 0) {
-          document.getElementById('statusFichasTitle').textContent = savedFichas.name || 'Fichas Públicadas.xls';
-          document.getElementById('badgeFichas').textContent = 'Guardado';
-          document.getElementById('badgeFichas').className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0';
-        }
-      }
 
       if ((savedAgota && savedAgota.rows?.length > 0) || (savedAlumnos && savedAlumnos.rows?.length > 0)) {
         if (savedAgota?.rows?.length > 0) {
           rawAgota = savedAgota.rows;
           document.getElementById('statusAgotaTitle').textContent = savedAgota.name || 'Agota (Guardado)';
+          document.getElementById('statusAgotaSub').textContent = `${rawAgota.length.toLocaleString()} filas restauradas`;
           document.getElementById('badgeAgota').textContent = 'Guardado';
-          document.getElementById('badgeAgota').className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0';
+          document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
         }
         if (savedAlumnos?.rows?.length > 0) {
           rawAlumnos = savedAlumnos.rows;
           document.getElementById('statusAlumnosTitle').textContent = savedAlumnos.name || 'Alumnos (Guardado)';
+          document.getElementById('statusAlumnosSub').textContent = `${rawAlumnos.length.toLocaleString()} registros restaurados`;
           document.getElementById('badgeAlumnos').textContent = 'Guardado';
-          document.getElementById('badgeAlumnos').className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0';
+          document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
         }
         if (savedAnterior?.rows?.length > 0) {
           rawAlumnosAnterior = savedAnterior.rows;
@@ -1259,7 +1210,6 @@
           const jsonCorte = await resp.json();
           if (jsonCorte.consolidadoOcu) {
             aplicarResumenNube(jsonCorte, 'corte_actual.json');
-            renderGraficoFichas();
             return;
           }
         }
@@ -1267,8 +1217,6 @@
 
       document.getElementById('badgePeriodo').textContent = 'Periodo: Sin cargar';
       document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Aún no hay corte publicado en Firestore. Carga los reportes SAES y pulsa "Publicar Corte en Nube".</td></tr>';
-      actualizarFiltros();
-      renderGraficoFichas();
     }
 
     function guardarPreferenciasYRecalcular() {
@@ -1335,6 +1283,7 @@
       const carLimpia = limpiarNombreCarrera(carrera);
       const sec = String(secuencia || '').trim().toUpperCase();
       const pl = String(plan || '').trim();
+      const prefijoCarrera = carLimpia.substring(0, 2);
       const letraTurno = sec.length >= 3 ? sec.charAt(2) : '';
 
       const modalidad = obtenerModalidad(sec);
@@ -1348,7 +1297,8 @@
       } else if (modalidad === 'NO ESCOLARIZADA' && agruparNoEsc) {
         jefatura = 'Jefatura de Modalidad No Escolarizada';
       } else {
-        jefatura = obtenerJefaturaPorCarrera(carrera);
+        const regla = reglasJefatura.find(r => r.prefijos.includes(prefijoCarrera));
+        jefatura = regla ? regla.jefatura : obtenerJefaturaPorCarrera(carrera);
       }
 
       return { modalidad, letraTurno, formacionBasica, jefatura, plan: pl, secuencia: sec, carrera: carLimpia };
@@ -1373,31 +1323,18 @@
           rawAgota = rows;
           guardarEnDB('agota', { name: file.name, rows });
           document.getElementById('statusAgotaTitle').textContent = file.name;
+          document.getElementById('statusAgotaSub').textContent = `${rows.length.toLocaleString()} filas cargadas y guardadas`;
           document.getElementById('badgeAgota').textContent = 'Cargado';
-          document.getElementById('badgeAgota').className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0';
+          document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
         } else {
           rawAlumnos = rows;
           guardarEnDB('alumnos', { name: file.name, rows });
           document.getElementById('statusAlumnosTitle').textContent = file.name;
+          document.getElementById('statusAlumnosSub').textContent = `${rows.length.toLocaleString()} registros cargados y guardados`;
           document.getElementById('badgeAlumnos').textContent = 'Cargado';
-          document.getElementById('badgeAlumnos').className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0';
+          document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
         }
         recalcularTodo();
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    function procesarFichas(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        rawFichas = leerBufferComoFilas(e.target.result);
-        guardarEnDB('fichas', { name: file.name, rows: rawFichas });
-        document.getElementById('statusFichasTitle').textContent = file.name;
-        document.getElementById('badgeFichas').textContent = 'Cargado';
-        document.getElementById('badgeFichas').className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0';
-        actualizarFiltros();
-        renderGraficoFichas();
       };
       reader.readAsArrayBuffer(file);
     }
@@ -1515,7 +1452,7 @@
       actualizarFiltros();
       renderOcupabilidad();
       renderReinscripciones();
-      renderGraficoFichas();
+      renderNivelacion();
       renderConciliacion();
       if (rawAlumnosAnterior.length > 0) {
         calcularMovimientos();
@@ -1524,23 +1461,11 @@
     }
 
     function actualizarFiltros() {
-      const jefaturasCarrera = Array.from(new Set([
-        ...dataAlumnosProcesada.map(d => obtenerJefaturaPorCarrera(d.carrera)),
-        ...rawFichas.map(r => obtenerJefaturaPorCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
-        ...((resumenNubeAplicado?.consolidadoReinsCarrera || []).map(c => obtenerJefaturaPorCarrera(c.jefatura))),
-        ...((resumenNubeAplicado?.resumenFichas || []).map(f => obtenerJefaturaPorCarrera(f.jefatura)))
-      ])).filter(Boolean).sort();
-
-      const jefaturasOcu = Array.from(new Set([
-        ...dataAgotaProcesada.map(d => obtenerJefaturaPorCarrera(d.jefatura) === 'Jefatura ' + limpiarNombreCarrera(d.jefatura) ? d.jefatura : d.jefatura),
-        ...((resumenNubeAplicado?.consolidadoOcu || []).map(c => c.jefatura))
-      ])).filter(Boolean).sort();
-
-      const carreras = Array.from(new Set([
-        ...dataAlumnosProcesada.map(d => limpiarNombreCarrera(d.carrera)),
-        ...rawFichas.map(r => limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
-        ...((resumenNubeAplicado?.desgloseReinsCarrera || []).map(f => limpiarNombreCarrera(f.carrera))),
-        ...((resumenNubeAplicado?.resumenFichas || []).map(f => limpiarNombreCarrera(f.carrera)))
+      const jefaturas = Array.from(new Set([
+        ...dataAgotaProcesada.map(d => d.jefatura),
+        ...dataAlumnosProcesada.map(d => d.jefatura),
+        ...((resumenNubeAplicado?.consolidadoOcu || []).map(c => c.jefatura)),
+        ...((resumenNubeAplicado?.consolidadoReins || []).map(c => c.jefatura))
       ])).filter(Boolean).sort();
 
       const planes = Array.from(new Set([
@@ -1551,28 +1476,28 @@
 
       const selOcuJ = document.getElementById('filOcuJefatura');
       const prevOcuJ = selOcuJ.value;
-      selOcuJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturasOcu.map(j => `<option value="${j}">${j}</option>`).join('');
-      if (jefaturasOcu.includes(prevOcuJ)) selOcuJ.value = prevOcuJ;
-
-      const selReinsJ = document.getElementById('filReinsJefatura');
-      const prevReinsJ = selReinsJ.value;
-      selReinsJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturasCarrera.map(j => `<option value="${j}">${j}</option>`).join('');
-      if (jefaturasCarrera.includes(prevReinsJ)) selReinsJ.value = prevReinsJ;
-
-      const selReinsC = document.getElementById('filReinsCarrera');
-      const prevReinsC = selReinsC.value;
-      selReinsC.innerHTML = '<option value="TODAS">Carrera: Todas</option>' + carreras.map(c => `<option value="${c}">${c}</option>`).join('');
-      if (carreras.includes(prevReinsC)) selReinsC.value = prevReinsC;
+      selOcuJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturas.map(j => `<option value="${j}">${j}</option>`).join('');
+      if (jefaturas.includes(prevOcuJ)) selOcuJ.value = prevOcuJ;
 
       const selAluJ = document.getElementById('filAlumnoJefaturaTabla');
       const prevAluJ = selAluJ.value;
-      selAluJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturasCarrera.map(j => `<option value="${j}">${j}</option>`).join('');
-      if (jefaturasCarrera.includes(prevAluJ)) selAluJ.value = prevAluJ;
+      selAluJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturas.map(j => `<option value="${j}">${j}</option>`).join('');
+      if (jefaturas.includes(prevAluJ)) selAluJ.value = prevAluJ;
+
+      const selNivJ = document.getElementById('filNivJefatura');
+      const prevNivJ = selNivJ.value;
+      selNivJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturas.map(j => `<option value="${j}">${j}</option>`).join('');
+      if (jefaturas.includes(prevNivJ)) selNivJ.value = prevNivJ;
 
       const selP = document.getElementById('filOcuPlan');
       const prevP = selP.value;
       selP.innerHTML = '<option value="TODOS">Plan: Todos</option>' + planes.map(p => `<option value="${p}">Plan ${p}</option>`).join('');
       if (planes.includes(prevP)) selP.value = prevP;
+
+      const selNivP = document.getElementById('filNivPlan');
+      const prevNivP = selNivP.value;
+      selNivP.innerHTML = '<option value="TODOS">Plan: Todos</option>' + planes.map(p => `<option value="${p}">Plan ${p}</option>`).join('');
+      if (planes.includes(prevNivP)) selNivP.value = prevNivP;
     }
 
     function renderOcupabilidad() {
@@ -1706,119 +1631,123 @@
       }).join('') || '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Sin registros.</td></tr>';
     }
 
-    function renderGraficoFichas() {
-      const cont = document.getElementById('contenedorGraficoFichas');
-      const mod = document.getElementById('filReinsModalidad').value;
-      const jef = document.getElementById('filReinsJefatura').value;
-      const car = document.getElementById('filReinsCarrera').value;
-      const ord = document.getElementById('ordGraficoFichas').value;
+    function renderNivelacion() {
+      const minAlumnos = Math.max(1, Number(document.getElementById('inputMinimoNivelacion').value) || 15);
+      const mod = document.getElementById('filNivModalidad').value;
+      const jef = document.getElementById('filNivJefatura').value;
+      const plan = document.getElementById('filNivPlan').value;
+      const q = document.getElementById('filNivBuscar').value.trim().toLowerCase();
 
-      let registrosBase = [];
-      if (rawFichas && rawFichas.length > 0) {
-        const boletasInscritasHorarios = new Set(dataAlumnosProcesada.map(d => String(d.boleta || '').trim()));
-        const mapFichas = new Map();
-        rawFichas.forEach(r => {
-          const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
-          if (!boleta || mapFichas.has(boleta)) return;
-          const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
-          const jefatura = obtenerJefaturaPorCarrera(carrera);
-          const turno = String(normalizarColumna(r, ['Turno', 'TURNO'])).trim().toUpperCase();
-          const modalidad = turno === 'X' ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
-          const inscActual = String(normalizarColumna(r, ['Inscrito periodo escolar actual'])).trim().toUpperCase();
-          mapFichas.set(boleta, {
-            jefatura, carrera, modalidad,
-            fichas: 1,
-            si: inscActual.startsWith('SI') ? 1 : 0,
-            hor: boletasInscritasHorarios.has(boleta) ? 1 : 0
-          });
-        });
-        registrosBase = Array.from(mapFichas.values());
-      } else if (Array.isArray(resumenNubeAplicado?.resumenFichas) && resumenNubeAplicado.resumenFichas.length > 0) {
-        registrosBase = resumenNubeAplicado.resumenFichas.map(f => ({
-          ...f,
-          carrera: limpiarNombreCarrera(f.carrera),
-          jefatura: obtenerJefaturaPorCarrera(f.carrera || f.jefatura)
-        }));
-      } else {
-        document.getElementById('kpiFichasTotal').textContent = '0';
-        document.getElementById('kpiFichasAvanceSub').textContent = 'Sin archivo de fichas';
-        cont.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Carga el archivo <strong>Fichas Públicadas.xls</strong> en el panel superior para visualizar el gráfico de avance.</p>';
+      document.getElementById('kpiNivUmbralSub').textContent = `Menor a ${minAlumnos} alumnos`;
+
+      if (!dataAgotaProcesada || dataAgotaProcesada.length === 0) {
+        ultimoListadoNivelacion = [];
+        document.getElementById('kpiNivBajoUmbral').textContent = '0';
+        document.getElementById('kpiNivAlumnosReub').textContent = '0';
+        document.getElementById('kpiNivConsolidables').textContent = '0';
+        document.getElementById('kpiNivCompletar').textContent = '0';
+        document.getElementById('countNivelacion').textContent = '0 casos';
+        document.getElementById('tbodyNivelacion').innerHTML = '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>';
         return;
       }
 
-      const filtrados = registrosBase.filter(v => {
-        if (mod !== 'TODAS' && v.modalidad !== mod) return false;
-        if (jef !== 'TODAS' && v.jefatura !== jef) return false;
-        if (car !== 'TODAS' && v.carrera !== car) return false;
+      const gruposPorMateria = new Map();
+      dataAgotaProcesada.forEach(d => {
+        const keyMat = `${d.modalidad}|${d.plan}|${d.materia}`;
+        if (!gruposPorMateria.has(keyMat)) gruposPorMateria.set(keyMat, []);
+        gruposPorMateria.get(keyMat).push(d);
+      });
+
+      const casos = [];
+      gruposPorMateria.forEach(listaGrupos => {
+        const ordenadosPorInsc = [...listaGrupos].sort((a, b) => b.inscritos - a.inscritos);
+        const grupoBase = ordenadosPorInsc[0];
+
+        listaGrupos.forEach(g => {
+          if (g.inscritos < minAlumnos) {
+            const tieneOtroBase = grupoBase && grupoBase.secuencia !== g.secuencia;
+            const baseSec = tieneOtroBase ? grupoBase.secuencia : '—';
+            const baseInsc = tieneOtroBase ? grupoBase.inscritos : 0;
+            const baseDisp = tieneOtroBase ? Math.max(0, grupoBase.cupo - grupoBase.inscritos) : 0;
+            const cabeEnBase = tieneOtroBase && g.inscritos <= baseDisp;
+            const faltanteMin = Math.max(0, minAlumnos - g.inscritos);
+
+            let accion = '';
+            let badgeClass = '';
+            if (cabeEnBase) {
+              accion = `Consolidar (${g.inscritos} → ${baseSec})`;
+              badgeClass = 'bg-emerald-100 text-emerald-800';
+            } else if (tieneOtroBase) {
+              accion = `Reubicar ${Math.min(g.inscritos, baseDisp)} a ${baseSec} / Nivelar`;
+              badgeClass = 'bg-amber-100 text-amber-800';
+            } else {
+              accion = `Nivelar (+${faltanteMin} alumnos)`;
+              badgeClass = 'bg-blue-100 text-blue-800';
+            }
+
+            casos.push({
+              modalidad: g.modalidad,
+              jefatura: g.jefatura,
+              plan: g.plan,
+              materia: g.materia,
+              nombreMateria: g.nombreMateria,
+              secuenciaBaja: g.secuencia,
+              inscritosBaja: g.inscritos,
+              secuenciaBase: baseSec,
+              inscritosBase: baseInsc,
+              dispBase: baseDisp,
+              cabeEnBase,
+              accion,
+              badgeClass
+            });
+          }
+        });
+      });
+
+      const filtrados = casos.filter(c => {
+        if (mod !== 'TODAS' && c.modalidad !== mod) return false;
+        if (jef !== 'TODAS' && c.jefatura !== jef) return false;
+        if (plan !== 'TODOS' && String(c.plan) !== plan) return false;
+        if (q && !(
+          c.materia.toLowerCase().includes(q) ||
+          c.nombreMateria.toLowerCase().includes(q) ||
+          c.secuenciaBaja.toLowerCase().includes(q) ||
+          c.secuenciaBase.toLowerCase().includes(q)
+        )) return false;
         return true;
       });
 
-      const totalFichas = filtrados.reduce((a, b) => a + (b.fichas || 0), 0);
-      const totalSI = filtrados.reduce((a, b) => a + (b.si || 0), 0);
-      const totalEnHorarios = filtrados.reduce((a, b) => a + (b.hor || 0), 0);
-      const pctGlobalSI = totalFichas > 0 ? ((totalSI / totalFichas) * 100).toFixed(1) : '0.0';
+      const totReub = filtrados.reduce((a, b) => a + b.inscritosBaja, 0);
+      const totCons = filtrados.filter(c => c.cabeEnBase).length;
+      const totComp = filtrados.length - totCons;
 
-      document.getElementById('kpiFichasTotal').textContent = totalFichas.toLocaleString();
-      document.getElementById('kpiFichasAvanceSub').textContent = `${totalSI.toLocaleString()} SI (${pctGlobalSI}%) · ${totalEnHorarios.toLocaleString()} en horarios`;
+      document.getElementById('kpiNivBajoUmbral').textContent = filtrados.length.toLocaleString();
+      document.getElementById('kpiNivAlumnosReub').textContent = totReub.toLocaleString();
+      document.getElementById('kpiNivConsolidables').textContent = totCons.toLocaleString();
+      document.getElementById('kpiNivCompletar').textContent = totComp.toLocaleString();
+      document.getElementById('countNivelacion').textContent = `${filtrados.length.toLocaleString()} grupos bajo umbral`;
 
-      const agruparPorCarrera = car !== 'TODAS';
-      const porGrupo = new Map();
-      filtrados.forEach(v => {
-        const etiqueta = agruparPorCarrera ? v.carrera : v.jefatura;
-        if (!porGrupo.has(etiqueta)) {
-          porGrupo.set(etiqueta, { etiqueta, fichas: 0, si: 0, enHorarios: 0 });
-        }
-        const item = porGrupo.get(etiqueta);
-        item.fichas += v.fichas || 0;
-        item.si += v.si || 0;
-        item.enHorarios += v.hor || 0;
-      });
+      const ordenadosNiv = ordenarArreglo(filtrados, 'nivelacion');
+      ultimoListadoNivelacion = ordenadosNiv;
+      actualizarIndicadoresOrden('nivelacion');
 
-      const lista = Array.from(porGrupo.values()).map(x => ({
-        ...x,
-        pctSI: x.fichas > 0 ? (x.si / x.fichas) * 100 : 0
-      }));
-
-      lista.sort((a, b) => {
-        if (ord === 'pct_desc') return b.pctSI - a.pctSI || b.fichas - a.fichas;
-        if (ord === 'hor_desc') return b.enHorarios - a.enHorarios || b.fichas - a.fichas;
-        if (ord === 'nombre_asc') return a.etiqueta.localeCompare(b.etiqueta, 'es');
-        return b.fichas - a.fichas;
-      });
-
-      if (lista.length === 0) {
-        cont.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Sin fichas para el filtro seleccionado.</p>';
-        return;
-      }
-
-      const maxVal = Math.max(...lista.map(x => x.fichas), 1);
-
-      cont.innerHTML = lista.map(row => {
-        const pctSI = row.pctSI.toFixed(1);
-        const pctHor = row.fichas > 0 ? ((row.enHorarios / row.fichas) * 100).toFixed(1) : '0.0';
-        const widthSI = ((row.si / maxVal) * 100).toFixed(1);
-        const widthPend = (((row.fichas - row.si) / maxVal) * 100).toFixed(1);
-        const widthHor = ((row.enHorarios / maxVal) * 100).toFixed(1);
-
-        return `
-          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
-              <span class="font-bold text-slate-800">${row.etiqueta}</span>
-              <span class="font-mono text-[11px] text-slate-700">
-                SI Fichas: <strong class="text-teal-800">${row.si.toLocaleString()}/${row.fichas.toLocaleString()} (${pctSI}%)</strong>
-                · En Horarios: <strong class="text-blue-700">${row.enHorarios.toLocaleString()} (${pctHor}%)</strong>
-              </span>
-            </div>
-            <div class="w-full bg-slate-200/70 h-3.5 rounded-full overflow-hidden flex">
-              <div class="bg-[#2B827D] h-full" style="width: ${widthSI}%" title="Marcados SI en Fichas"></div>
-              <div class="bg-[#CBD5E1] h-full" style="width: ${widthPend}%" title="Pendientes (NO)"></div>
-            </div>
-            <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1">
-              <div class="bg-[#1D4ED8] h-full" style="width: ${widthHor}%" title="Presentes en Horarios por Alumno"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
+      document.getElementById('tbodyNivelacion').innerHTML = ordenadosNiv.slice(0, 300).map(c => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 text-[10px] font-semibold">${c.modalidad}</td>
+          <td class="px-3 py-2 font-medium text-slate-700">${c.jefatura}</td>
+          <td class="px-3 py-2 text-center font-mono">${c.plan}</td>
+          <td class="px-3 py-2 font-mono font-bold">${c.materia}</td>
+          <td class="px-3 py-2">${c.nombreMateria}</td>
+          <td class="px-3 py-2 font-mono font-bold text-rose-700">${c.secuenciaBaja}</td>
+          <td class="px-3 py-2 text-right font-mono font-bold text-rose-700">${c.inscritosBaja}</td>
+          <td class="px-3 py-2 font-mono font-bold text-slate-800">${c.secuenciaBase}</td>
+          <td class="px-3 py-2 text-right font-mono">${c.inscritosBase}</td>
+          <td class="px-3 py-2 text-right font-mono text-emerald-700 font-semibold">${c.dispBase}</td>
+          <td class="px-3 py-2 text-center">
+            <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${c.badgeClass}">${c.accion}</span>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Sin grupos por debajo del umbral de nivelación.</td></tr>';
     }
 
     function toggleHorarioBoleta(boleta) {
@@ -1828,45 +1757,34 @@
     }
 
     function renderReinscripciones() {
-      const mod = document.getElementById('filReinsModalidad').value;
-      const jef = document.getElementById('filReinsJefatura').value;
-      const car = document.getElementById('filReinsCarrera').value;
-
       if (dataAlumnosProcesada.length === 0) {
         if (resumenNubeAplicado) {
           pintarTablasReinscripcionesDesdeNube(resumenNubeAplicado);
         } else {
-          document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>';
+          document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>';
           document.getElementById('tbodyReinscripciones').innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>';
         }
-        document.getElementById('tbodyAlumnos').innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">El detalle individual por boleta requiere cargar el archivo de Horarios por Alumno en este equipo.</td></tr>';
-        renderGraficoFichas();
+        document.getElementById('tbodyAlumnos').innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin datos individuales cargados en este navegador.</td></tr>';
         return;
       }
 
-      const filtrados = dataAlumnosProcesada.filter(d => {
-        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
-        const carUnif = limpiarNombreCarrera(d.carrera);
-        if (mod !== 'TODAS' && d.modalidad !== mod) return false;
-        if (jef !== 'TODAS' && jefCar !== jef) return false;
-        if (car !== 'TODAS' && carUnif !== car) return false;
-        return true;
-      });
+      const mod = document.getElementById('filReinsModalidad').value;
+      const filtrados = dataAlumnosProcesada.filter(d => mod === 'TODAS' || d.modalidad === mod);
 
       const mapBoletas = new Map();
       filtrados.forEach(d => {
-        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
         if (!mapBoletas.has(d.boleta)) {
           mapBoletas.set(d.boleta, {
             boleta: d.boleta, nombreAlumno: d.nombreAlumno,
             jefaturas: new Set(), planes: new Set(), secuencias: new Set(),
-            materias: 0, detalleMaterias: []
+            tieneFB: false, materias: 0, detalleMaterias: []
           });
         }
         const b = mapBoletas.get(d.boleta);
-        b.jefaturas.add(jefCar);
+        b.jefaturas.add(d.jefatura);
         b.planes.add(d.plan);
         b.secuencias.add(d.secuencia);
+        if (d.formacionBasica) b.tieneFB = true;
         b.materias++;
         b.detalleMaterias.push({
           secuencia: d.secuencia,
@@ -1886,41 +1804,43 @@
 
       const totB = resumenAlumnosGlobal.length;
       const totM = filtrados.length;
+      const totFB = resumenAlumnosGlobal.filter(x => x.tieneFB).length;
 
       document.getElementById('kpiReinsBoletas').textContent = totB.toLocaleString();
       document.getElementById('kpiReinsMaterias').textContent = totM.toLocaleString();
+      document.getElementById('kpiReinsFB').textContent = totFB.toLocaleString();
       document.getElementById('kpiReinsPromedio').textContent = totB > 0 ? (totM / totB).toFixed(2) : '0.00';
 
       const mapConsReins = new Map();
       filtrados.forEach(d => {
-        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
-        if (!mapConsReins.has(jefCar)) {
-          mapConsReins.set(jefCar, { jefatura: jefCar, unicos: new Set(), mat: 0 });
+        if (!mapConsReins.has(d.jefatura)) {
+          mapConsReins.set(d.jefatura, { jefatura: d.jefatura, unicos: new Set(), fb: new Set(), mat: 0 });
         }
-        const c = mapConsReins.get(jefCar);
+        const c = mapConsReins.get(d.jefatura);
         c.unicos.add(d.boleta);
+        if (d.formacionBasica) c.fb.add(d.boleta);
         c.mat++;
       });
 
       const filasConsR = ordenarArreglo(Array.from(mapConsReins.values()).map(c => ({
-        jefatura: c.jefatura, unicos: c.unicos.size, mat: c.mat
+        jefatura: c.jefatura, unicos: c.unicos.size, fb: c.fb.size, mat: c.mat
       })), 'consReins');
       actualizarIndicadoresOrden('consReins');
 
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = filasConsR.length === 0
-        ? '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>'
+        ? '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos.</td></tr>'
         : filasConsR.map(c => `<tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
             <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${c.unicos.size.toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-mono text-amber-700">${c.fb.size.toLocaleString()}</td>
             <td class="px-3 py-2 text-right font-mono">${c.mat.toLocaleString()}</td>
           </tr>`).join('');
 
       const mapJef = new Map();
       filtrados.forEach(d => {
-        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
-        const k = `${jefCar}|${d.modalidad}|${d.plan}`;
+        const k = `${d.jefatura}|${d.modalidad}|${d.plan}`;
         if (!mapJef.has(k)) {
-          mapJef.set(k, { jefatura: jefCar, modalidad: d.modalidad, plan: d.plan, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
+          mapJef.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
         }
         const item = mapJef.get(k);
         item.all.add(d.boleta);
@@ -1937,7 +1857,7 @@
       actualizarIndicadoresOrden('desgReins');
 
       document.getElementById('tbodyReinscripciones').innerHTML = filas.length === 0
-        ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>'
+        ? '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>'
         : filas.map(f => `<tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-semibold text-slate-800">${f.jefatura}</td>
             <td class="px-3 py-2 text-[11px] font-semibold text-slate-600">${f.modalidad}</td>
@@ -1950,14 +1870,10 @@
           </tr>`).join('');
 
       renderTablaAlumnos();
-      renderGraficoFichas();
     }
 
     function renderTablaAlumnos() {
-      const jefFiltroSup = document.getElementById('filReinsJefatura').value;
-      const jef = document.getElementById('filAlumnoJefaturaTabla').value !== 'TODAS'
-        ? document.getElementById('filAlumnoJefaturaTabla').value
-        : jefFiltroSup;
+      const jef = document.getElementById('filAlumnoJefaturaTabla').value;
       const q = document.getElementById('filAlumnoBuscar').value.trim().toLowerCase();
 
       const filtrados = resumenAlumnosGlobal.filter(a => {
@@ -2032,7 +1948,7 @@
         }
       });
 
-      document.getElementById('tbodyAlumnos').innerHTML = htmlRows.join('') || '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">El detalle individual por boleta requiere cargar el archivo de Horarios por Alumno en este equipo.</td></tr>';
+      document.getElementById('tbodyAlumnos').innerHTML = htmlRows.join('') || '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin resultados.</td></tr>';
     }
 
     function prepararCorte(rows) {
@@ -2160,10 +2076,7 @@
         act.classList.remove('border-transparent', 'text-slate-600', 'font-medium');
         act.classList.add('border-[#6B1D3A]', 'text-[#6B1D3A]', 'font-semibold');
       }
-      if (tabId === 'reinscripciones') {
-        actualizarFiltros();
-        renderReinscripciones();
-      }
+      if (tabId === 'nivelacion') renderNivelacion();
     }
 
     function abrirModalReglas() {
@@ -2208,6 +2121,16 @@
           Boleta: a.boleta, Alumno: a.nombreAlumno, Jefaturas: a.jefaturaStr,
           Planes: a.planStr, Materias_Netas: a.materias, Secuencias: a.secuenciasStr
         }))), 'Reinscripciones');
+      }
+      if (ultimoListadoNivelacion.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ultimoListadoNivelacion.map(c => ({
+          Modalidad: c.modalidad, Jefatura: c.jefatura, Plan: c.plan,
+          Clave: c.materia, Unidad_Aprendizaje: c.nombreMateria,
+          Grupo_Bajo: c.secuenciaBaja, Inscritos_Bajo: c.inscritosBaja,
+          Grupo_Base: c.secuenciaBase, Inscritos_Base: c.inscritosBase,
+          Disponible_Base: c.dispBase, Cabe_En_Base: c.cabeEnBase ? 'SI' : 'NO',
+          Accion_Sugerida: c.accion
+        }))), 'Nivelacion');
       }
       XLSX.writeFile(wb, `Reporte_Gestion_Escolar_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }

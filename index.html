@@ -1282,7 +1282,6 @@
       recalcularTodo();
     }
 
-    // Limpia prefijos de letra/guion, LICENCIATURA y NO ESC para unificar carreras
     function limpiarNombreCarrera(carrera) {
       let s = String(carrera || '')
         .replace(/\bLICENCIATURA\s+(EN\s+)?/gi, '')
@@ -1319,7 +1318,9 @@
     }
 
     function obtenerJefaturaPorCarrera(carrera) {
-      const carLimpia = limpiarNombreCarrera(carrera);
+      const raw = String(carrera || '').trim();
+      const limpiaPref = raw.replace(/^(Jefatura\s+)+/i, '').trim();
+      const carLimpia = limpiarNombreCarrera(limpiaPref);
       if (carLimpia === 'ADMINISTRACIÓN Y DESARROLLO EMPRESARIAL') return 'Jefatura de Administración y Desarrollo Empresarial';
       if (carLimpia === 'CONTADOR PÚBLICO') return 'Jefatura de Contador Público';
       if (carLimpia === 'RELACIONES COMERCIALES') return 'Jefatura de Relaciones Comerciales';
@@ -1327,7 +1328,7 @@
       if (carLimpia === 'COMERCIO INTERNACIONAL') return 'Jefatura de Comercio Internacional';
       if (carLimpia === 'NEGOCIOS DIGITALES') return 'Jefatura de Negocios Digitales';
       if (carLimpia === 'MERCADOTECNIA DIGITAL') return 'Jefatura de Mercadotecnia Digital';
-      return `Jefatura ${carLimpia}`;
+      return limpiaPref.startsWith('Jefatura ') ? limpiaPref : `Jefatura ${carLimpia}`;
     }
 
     function analizarRegistro(carrera, plan, secuencia) {
@@ -1531,7 +1532,7 @@
       ])).filter(Boolean).sort();
 
       const jefaturasOcu = Array.from(new Set([
-        ...dataAgotaProcesada.map(d => d.jefatura),
+        ...dataAgotaProcesada.map(d => obtenerJefaturaPorCarrera(d.jefatura) === 'Jefatura ' + limpiarNombreCarrera(d.jefatura) ? d.jefatura : d.jefatura),
         ...((resumenNubeAplicado?.consolidadoOcu || []).map(c => c.jefatura))
       ])).filter(Boolean).sort();
 

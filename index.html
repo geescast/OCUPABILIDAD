@@ -1081,11 +1081,13 @@
       const savedAnterior = await leerDeDB('anterior');
       const savedFichas = await leerDeDB('fichas');
 
-      if (savedFichas?.rows?.length > 0) {
-        rawFichas = savedFichas.rows;
-        document.getElementById('statusFichasTitle').textContent = savedFichas.name || 'Fichas (Guardadas)';
-        document.getElementById('badgeFichas').textContent = 'Guardado';
-        document.getElementById('badgeFichas').className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0';
+      if (savedFichas) {
+        rawFichas = Array.isArray(savedFichas) ? savedFichas : (Array.isArray(savedFichas.rows) ? savedFichas.rows : []);
+        if (rawFichas.length > 0) {
+          document.getElementById('statusFichasTitle').textContent = savedFichas.name || 'Fichas Públicadas.xls';
+          document.getElementById('badgeFichas').textContent = 'Guardado';
+          document.getElementById('badgeFichas').className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0';
+        }
       }
 
       if ((savedAgota && savedAgota.rows?.length > 0) || (savedAlumnos && savedAlumnos.rows?.length > 0)) {

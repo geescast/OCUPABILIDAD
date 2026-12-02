@@ -423,8 +423,8 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 print-shadow-none">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Gráfico de Avance de Reinscripción vs. Fichas Publicadas</h2>
-            <p class="text-xs text-slate-500">Compara alumnos con ficha publicada contra marcados como inscritos en periodo actual (SI) y cruce con horarios de alumnos</p>
+            <h2 class="text-sm font-bold text-slate-800">Gráfico de Avance de Reinscripción vs. Fichas Publicadas (por Jefatura de Carrera)</h2>
+            <p class="text-xs text-slate-500">Compara alumnos con ficha publicada por jefatura de carrera contra marcados como inscritos en periodo actual (SI) y cruce con horarios de alumnos</p>
           </div>
           <div class="flex items-center gap-3 text-[11px]">
             <span class="inline-flex items-center gap-1.5 font-semibold text-teal-800"><span class="w-3 h-3 rounded-xs bg-[#2B827D] inline-block"></span> Inscritos (SI en Fichas)</span>
@@ -491,7 +491,7 @@
       <!-- Consulta Individual por Boleta -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden no-print">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
-          <h3 class="text-sm font-bold text-slate-800">Consulta Individual por Boleta (en sesión con archivo cargado)</h3>
+          <h3 class="text-sm font-bold text-slate-800">Consulta Individual por Boleta</h3>
           <div class="flex items-center gap-2 flex-wrap">
             <select id="filAlumnoJefatura" onchange="renderTablaAlumnos()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border">
               <option value="TODAS">Jefatura: Todas</option>
@@ -514,7 +514,7 @@
               </tr>
             </thead>
             <tbody id="tbodyAlumnos" class="divide-y divide-slate-100">
-              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin datos individuales cargados en este navegador.</td></tr>
+              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">El detalle individual por boleta requiere cargar el archivo de Horarios por Alumno en este equipo.</td></tr>
             </tbody>
           </table>
         </div>
@@ -839,7 +839,6 @@
         item.grupos++; item.cupo += d.cupo; item.inscritos += d.inscritos;
       });
 
-      // Grupos compactos (~150 KB) para permitir filtros completos en cualquier equipo remoto
       const gruposCompactos = dataAgotaProcesada.map(d => ({
         m: d.modalidad,
         j: d.jefatura,
@@ -1059,11 +1058,13 @@
     }
 
     function pintarTablasReinscripcionesDesdeNube(res) {
+      if (!res) return;
       const modReins = document.getElementById('filReinsModalidad').value;
       const jefReins = document.getElementById('filReinsJefatura').value;
       const carReins = document.getElementById('filReinsCarrera').value;
 
-      const desgFiltrado = (res.desgloseReins || []).filter(f => {
+      const todasDesg = res.desgloseReins || [];
+      const desgFiltrado = todasDesg.filter(f => {
         if (modReins !== 'TODAS' && f.modalidad !== modReins) return false;
         if (jefReins !== 'TODAS' && f.jefatura !== jefReins) return false;
         if (carReins !== 'TODAS' && f.carrera && f.carrera !== carReins) return false;
@@ -1084,15 +1085,21 @@
         <td class="px-3 py-2 text-right font-mono">${(f.mat || 0).toLocaleString()}</td>
       </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
 
-      const consBase = (modReins === 'TODAS' && carReins === 'TODAS')
-        ? (res.consolidadoReins || [])
-        : Array.from(desgFiltrado.reduce((map, f) => {
-            if (!map.has(f.jefatura)) map.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, fb: 0, mat: 0 });
-            const it = map.get(f.jefatura);
-            it.unicos += f.all || 0;
-            it.mat += f.mat || 0;
-            return map;
-          }, new Map()).values());
+      let consBase = [];
+      if (modReins === 'TODAS' && carReins === 'TODAS' && Array.isArray(res.consolidadoReins) && res.consolidadoReins.length > 0) {
+        consBase = res.consolidadoReins;
+      } else {
+        const mapCons = new Map();
+        desgFiltrado.forEach(f => {
+          if (!mapCons.has(f.jefatura)) {
+            mapCons.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, fb: 0, mat: 0 });
+          }
+          const it = mapCons.get(f.jefatura);
+          it.unicos += f.all || 0;
+          it.mat += f.mat || 0;
+        });
+        consBase = Array.from(mapCons.values());
+      }
 
       const consReinsRows = ordenarArreglo(consBase.filter(c => jefReins === 'TODAS' || c.jefatura === jefReins), 'consReins');
       actualizarIndicadoresOrden('consReins');
@@ -1665,6 +1672,7 @@
         const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
         if (!boleta || mapFichas.has(boleta)) return;
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
+        // Respetar exclusivamente la jefatura por carrera (sin Formación Básica)
         const jefatura = obtenerJefaturaPorCarrera(carrera);
         const turno = String(normalizarColumna(r, ['Turno', 'TURNO'])).trim().toUpperCase();
         const modalidad = turno === 'X' ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
@@ -1770,8 +1778,8 @@
         } else {
           document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>';
           document.getElementById('tbodyReinscripciones').innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>';
-          document.getElementById('tbodyAlumnos').innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin datos individuales cargados en este navegador.</td></tr>';
         }
+        document.getElementById('tbodyAlumnos').innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">El detalle individual por boleta requiere cargar el archivo de Horarios por Alumno en este equipo.</td></tr>';
         renderGraficoFichas();
         return;
       }
@@ -1962,7 +1970,7 @@
         }
       });
 
-      document.getElementById('tbodyAlumnos').innerHTML = htmlRows.join('') || '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin resultados.</td></tr>';
+      document.getElementById('tbodyAlumnos').innerHTML = htmlRows.join('') || '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">El detalle individual por boleta requiere cargar el archivo de Horarios por Alumno en este equipo.</td></tr>';
     }
 
     function prepararCorte(rows) {

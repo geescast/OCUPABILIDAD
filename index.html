@@ -437,7 +437,7 @@
         </div>
       </div>
 
-      <!-- Consolidado por Jefatura de Carrera en Reinscripciones -->
+      <!-- Consolidado por Jefatura en Reinscripciones -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50">
           <h2 class="text-sm font-bold text-slate-800">Resumen Consolidado por Jefatura de Carrera (Matrícula Única Reinscrita)</h2>
@@ -458,7 +458,7 @@
         </div>
       </div>
 
-      <!-- Desglose por Jefatura de Carrera, Modalidad y Plan -->
+      <!-- Desglose por Jefatura, Modalidad y Plan -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -852,7 +852,6 @@
         fb: d.formacionBasica ? 1 : 0
       }));
 
-      // Agrupar exclusivamente por jefatura de carrera (sin Formación Básica)
       const consReinsCarreraMap = new Map();
       const desgloseReinsCarreraMap = new Map();
 
@@ -880,6 +879,34 @@
         item.mat++;
       });
 
+      // Resumen compacto de fichas para compartir en nube
+      const boletasInscritasHorarios = new Set(dataAlumnosProcesada.map(d => String(d.boleta || '').trim()));
+      const fichasMap = new Map();
+      rawFichas.forEach(r => {
+        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
+        if (!boleta || fichasMap.has(boleta)) return;
+        const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
+        const jefatura = obtenerJefaturaPorCarrera(carrera);
+        const turno = String(normalizarColumna(r, ['Turno', 'TURNO'])).trim().toUpperCase();
+        const modalidad = turno === 'X' ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
+        const inscActual = String(normalizarColumna(r, ['Inscrito periodo escolar actual'])).trim().toUpperCase();
+        fichasMap.set(boleta, {
+          jefatura, carrera, modalidad,
+          si: inscActual.startsWith('SI') ? 1 : 0,
+          hor: boletasInscritasHorarios.has(boleta) ? 1 : 0
+        });
+      });
+
+      const aggFichas = new Map();
+      fichasMap.forEach(v => {
+        const k = `${v.jefatura}|${v.modalidad}|${v.carrera}`;
+        if (!aggFichas.has(k)) aggFichas.set(k, { jefatura: v.jefatura, modalidad: v.modalidad, carrera: v.carrera, fichas: 0, si: 0, hor: 0 });
+        const it = aggFichas.get(k);
+        it.fichas++;
+        it.si += v.si;
+        it.hor += v.hor;
+      });
+
       return {
         publicadoEn: new Date().toLocaleString('es-MX'),
         periodo: periodoText,
@@ -903,6 +930,7 @@
           jefatura: f.jefatura, modalidad: f.modalidad, plan: f.plan, carrera: f.carrera,
           m: f.m.size, v: f.v.size, x: f.x.size, all: f.all.size, mat: f.mat
         })),
+        resumenFichas: Array.from(aggFichas.values()),
         movimientosCount: {
           cambios: dataMovimientos.filter(m => m.tipo === 'CAMBIO_GRUPO').length,
           altas: dataMovimientos.filter(m => m.tipo === 'ALTA').length,
@@ -1117,7 +1145,7 @@
     }
 
     async function publicarCorteAFirestore() {
-      if (rawAgota.length === 0 && rawAlumnos.length === 0) {
+      if (rawAgota.length === 0 && rawAlumnos.length === 0 && rawFichas.length === 0) {
         alert('Primero carga al menos un reporte SAES en el panel de carga.');
         return;
       }
@@ -1165,7 +1193,7 @@
     }
 
     function descargarCorteJSON() {
-      if (rawAgota.length === 0 && rawAlumnos.length === 0) {
+      if (rawAgota.length === 0 && rawAlumnos.length === 0 && rawFichas.length === 0) {
         alert('Primero carga al menos un reporte SAES.');
         return;
       }
@@ -1481,7 +1509,8 @@
       const jefaturasCarrera = Array.from(new Set([
         ...dataAlumnosProcesada.map(d => obtenerJefaturaPorCarrera(d.carrera)),
         ...rawFichas.map(r => obtenerJefaturaPorCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
-        ...((resumenNubeAplicado?.consolidadoReinsCarrera || []).map(c => c.jefatura))
+        ...((resumenNubeAplicado?.consolidadoReinsCarrera || []).map(c => c.jefatura)),
+        ...((resumenNubeAplicado?.resumenFichas || []).map(f => f.jefatura))
       ])).filter(Boolean).sort();
 
       const jefaturasOcu = Array.from(new Set([
@@ -1492,7 +1521,8 @@
       const carreras = Array.from(new Set([
         ...dataAlumnosProcesada.map(d => d.carrera),
         ...rawFichas.map(r => limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
-        ...((resumenNubeAplicado?.desgloseReinsCarrera || []).map(f => f.carrera))
+        ...((resumenNubeAplicado?.desgloseReinsCarrera || []).map(f => f.carrera)),
+        ...((resumenNubeAplicado?.resumenFichas || []).map(f => f.carrera))
       ])).filter(Boolean).sort();
 
       const planes = Array.from(new Set([
@@ -1660,48 +1690,50 @@
 
     function renderGraficoFichas() {
       const cont = document.getElementById('contenedorGraficoFichas');
-      if (!rawFichas || rawFichas.length === 0) {
+      const mod = document.getElementById('filReinsModalidad').value;
+      const jef = document.getElementById('filReinsJefatura').value;
+      const car = document.getElementById('filReinsCarrera').value;
+      const ord = document.getElementById('ordGraficoFichas').value;
+
+      let registrosBase = [];
+      if (rawFichas && rawFichas.length > 0) {
+        const boletasInscritasHorarios = new Set(dataAlumnosProcesada.map(d => String(d.boleta || '').trim()));
+        const mapFichas = new Map();
+        rawFichas.forEach(r => {
+          const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
+          if (!boleta || mapFichas.has(boleta)) return;
+          const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
+          const jefatura = obtenerJefaturaPorCarrera(carrera);
+          const turno = String(normalizarColumna(r, ['Turno', 'TURNO'])).trim().toUpperCase();
+          const modalidad = turno === 'X' ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
+          const inscActual = String(normalizarColumna(r, ['Inscrito periodo escolar actual'])).trim().toUpperCase();
+          mapFichas.set(boleta, {
+            jefatura, carrera, modalidad,
+            fichas: 1,
+            si: inscActual.startsWith('SI') ? 1 : 0,
+            hor: boletasInscritasHorarios.has(boleta) ? 1 : 0
+          });
+        });
+        registrosBase = Array.from(mapFichas.values());
+      } else if (Array.isArray(resumenNubeAplicado?.resumenFichas) && resumenNubeAplicado.resumenFichas.length > 0) {
+        registrosBase = resumenNubeAplicado.resumenFichas;
+      } else {
         document.getElementById('kpiFichasTotal').textContent = '0';
         document.getElementById('kpiFichasAvanceSub').textContent = 'Sin archivo de fichas';
         cont.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Carga el archivo <strong>Fichas Públicadas.xls</strong> en el panel superior para visualizar el gráfico de avance.</p>';
         return;
       }
 
-      const mod = document.getElementById('filReinsModalidad').value;
-      const jef = document.getElementById('filReinsJefatura').value;
-      const car = document.getElementById('filReinsCarrera').value;
-      const ord = document.getElementById('ordGraficoFichas').value;
-
-      const boletasInscritasHorarios = new Set(dataAlumnosProcesada.map(d => String(d.boleta || '').trim()));
-      const mapFichas = new Map();
-
-      rawFichas.forEach(r => {
-        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
-        if (!boleta || mapFichas.has(boleta)) return;
-        const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
-        const jefatura = obtenerJefaturaPorCarrera(carrera);
-        const turno = String(normalizarColumna(r, ['Turno', 'TURNO'])).trim().toUpperCase();
-        const modalidad = turno === 'X' ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
-
-        if (mod !== 'TODAS' && modalidad !== mod) return;
-        if (jef !== 'TODAS' && jefatura !== jef) return;
-        if (car !== 'TODAS' && carrera !== car) return;
-
-        const inscActual = String(normalizarColumna(r, ['Inscrito periodo escolar actual'])).trim().toUpperCase();
-        const marcadoSI = inscActual.startsWith('SI');
-        const enHorarios = boletasInscritasHorarios.has(boleta);
-
-        mapFichas.set(boleta, {
-          jefatura,
-          carrera,
-          marcadoSI,
-          enHorarios
-        });
+      const filtrados = registrosBase.filter(v => {
+        if (mod !== 'TODAS' && v.modalidad !== mod) return false;
+        if (jef !== 'TODAS' && v.jefatura !== jef) return false;
+        if (car !== 'TODAS' && v.carrera !== car) return false;
+        return true;
       });
 
-      const totalFichas = mapFichas.size;
-      const totalSI = Array.from(mapFichas.values()).filter(x => x.marcadoSI).length;
-      const totalEnHorarios = Array.from(mapFichas.values()).filter(x => x.enHorarios).length;
+      const totalFichas = filtrados.reduce((a, b) => a + (b.fichas || 0), 0);
+      const totalSI = filtrados.reduce((a, b) => a + (b.si || 0), 0);
+      const totalEnHorarios = filtrados.reduce((a, b) => a + (b.hor || 0), 0);
       const pctGlobalSI = totalFichas > 0 ? ((totalSI / totalFichas) * 100).toFixed(1) : '0.0';
 
       document.getElementById('kpiFichasTotal').textContent = totalFichas.toLocaleString();
@@ -1709,15 +1741,15 @@
 
       const agruparPorCarrera = car !== 'TODAS';
       const porGrupo = new Map();
-      mapFichas.forEach(v => {
+      filtrados.forEach(v => {
         const etiqueta = agruparPorCarrera ? `${v.carrera} (${v.jefatura})` : v.jefatura;
         if (!porGrupo.has(etiqueta)) {
           porGrupo.set(etiqueta, { etiqueta, fichas: 0, si: 0, enHorarios: 0 });
         }
         const item = porGrupo.get(etiqueta);
-        item.fichas++;
-        if (v.marcadoSI) item.si++;
-        if (v.enHorarios) item.enHorarios++;
+        item.fichas += v.fichas || 0;
+        item.si += v.si || 0;
+        item.enHorarios += v.hor || 0;
       });
 
       const lista = Array.from(porGrupo.values()).map(x => ({

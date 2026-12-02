@@ -437,10 +437,10 @@
         </div>
       </div>
 
-      <!-- Consolidado por Jefatura en Reinscripciones -->
+      <!-- Consolidado por Jefatura de Carrera en Reinscripciones -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50">
-          <h2 class="text-sm font-bold text-slate-800">Resumen Consolidado por Jefatura (Matrícula Única Reinscrita)</h2>
+          <h2 class="text-sm font-bold text-slate-800">Resumen Consolidado por Jefatura de Carrera (Matrícula Única Reinscrita)</h2>
         </div>
         <div class="overflow-x-auto custom-scrollbar">
           <table class="w-full text-xs text-left">
@@ -448,23 +448,22 @@
               <tr>
                 <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('consReins', 'jefatura', 'text')">Jefatura <span id="sort-consReins-jefatura"></span></th>
                 <th class="px-3 py-2.5 text-right bg-rose-50/70 ipn-text-guinda sortable" onclick="ordenarTabla('consReins', 'unicos', 'num')">Alumnos Únicos <span id="sort-consReins-unicos"></span></th>
-                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consReins', 'fb', 'num')">Con Form. Básica <span id="sort-consReins-fb"></span></th>
                 <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('consReins', 'mat', 'num')">Materias Netas <span id="sort-consReins-mat"></span></th>
               </tr>
             </thead>
             <tbody id="tbodyConsolidadoJefaturaReins" class="divide-y divide-slate-100">
-              <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>
+              <tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- Desglose por Jefatura, Modalidad y Plan -->
+      <!-- Desglose por Jefatura de Carrera, Modalidad y Plan -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Desglose por Jefatura, Modalidad y Plan</h2>
-            <p class="text-xs text-slate-500">Concentrado de reinscripciones por coordinación y plan de estudios</p>
+            <h2 class="text-sm font-bold text-slate-800">Desglose por Jefatura de Carrera, Modalidad y Plan</h2>
+            <p class="text-xs text-slate-500">Concentrado de reinscripciones por jefatura de carrera y plan de estudios</p>
           </div>
         </div>
         <div class="overflow-x-auto custom-scrollbar">
@@ -493,7 +492,7 @@
         <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
           <h3 class="text-sm font-bold text-slate-800">Consulta Individual por Boleta</h3>
           <div class="flex items-center gap-2 flex-wrap">
-            <select id="filAlumnoJefatura" onchange="renderTablaAlumnos()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border">
+            <select id="filAlumnoJefaturaTabla" onchange="renderTablaAlumnos()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border">
               <option value="TODAS">Jefatura: Todas</option>
             </select>
             <input type="text" id="filAlumnoBuscar" oninput="renderTablaAlumnos()" placeholder="Buscar boleta, nombre o secuencia..."
@@ -853,20 +852,27 @@
         fb: d.formacionBasica ? 1 : 0
       }));
 
-      const consReinsMap = new Map();
-      dataAlumnosProcesada.forEach(d => {
-        if (!consReinsMap.has(d.jefatura)) consReinsMap.set(d.jefatura, { jefatura: d.jefatura, unicos: new Set(), fb: new Set(), mat: 0 });
-        const c = consReinsMap.get(d.jefatura);
-        c.unicos.add(d.boleta);
-        if (d.formacionBasica) c.fb.add(d.boleta);
-        c.mat++;
-      });
+      // Agrupar exclusivamente por jefatura de carrera (sin Formación Básica)
+      const consReinsCarreraMap = new Map();
+      const desgloseReinsCarreraMap = new Map();
 
-      const desgloseReinsMap = new Map();
       dataAlumnosProcesada.forEach(d => {
-        const k = `${d.jefatura}|${d.modalidad}|${d.plan}|${d.carrera}`;
-        if (!desgloseReinsMap.has(k)) desgloseReinsMap.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, carrera: d.carrera, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
-        const item = desgloseReinsMap.get(k);
+        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
+        if (!consReinsCarreraMap.has(jefCar)) {
+          consReinsCarreraMap.set(jefCar, { jefatura: jefCar, unicos: new Set(), mat: 0 });
+        }
+        const c = consReinsCarreraMap.get(jefCar);
+        c.unicos.add(d.boleta);
+        c.mat++;
+
+        const k = `${jefCar}|${d.modalidad}|${d.plan}|${d.carrera}`;
+        if (!desgloseReinsCarreraMap.has(k)) {
+          desgloseReinsCarreraMap.set(k, {
+            jefatura: jefCar, modalidad: d.modalidad, plan: d.plan, carrera: d.carrera,
+            all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0
+          });
+        }
+        const item = desgloseReinsCarreraMap.get(k);
         item.all.add(d.boleta);
         if (d.letraTurno === 'M') item.m.add(d.boleta);
         else if (d.letraTurno === 'V') item.v.add(d.boleta);
@@ -885,16 +891,15 @@
           saturados: dataAgotaProcesada.filter(d => d.cupo > 0 && d.inscritos >= d.cupo).length,
           ceros: dataAgotaProcesada.filter(d => d.inscritos === 0).length,
           boletasUnicas: resumenAlumnosGlobal.length,
-          materiasNetas: dataAlumnosProcesada.length,
-          alumnosFB: resumenAlumnosGlobal.filter(x => x.tieneFB).length
+          materiasNetas: dataAlumnosProcesada.length
         },
         gruposCompactos,
         consolidadoOcu: Array.from(consOcuMap.values()),
         desgloseOcu: Array.from(desgloseOcuMap.values()),
-        consolidadoReins: Array.from(consReinsMap.values()).map(c => ({
-          jefatura: c.jefatura, unicos: c.unicos.size, fb: c.fb.size, mat: c.mat
+        consolidadoReinsCarrera: Array.from(consReinsCarreraMap.values()).map(c => ({
+          jefatura: c.jefatura, unicos: c.unicos.size, mat: c.mat
         })),
-        desgloseReins: Array.from(desgloseReinsMap.values()).map(f => ({
+        desgloseReinsCarrera: Array.from(desgloseReinsCarreraMap.values()).map(f => ({
           jefatura: f.jefatura, modalidad: f.modalidad, plan: f.plan, carrera: f.carrera,
           m: f.m.size, v: f.v.size, x: f.x.size, all: f.all.size, mat: f.mat
         })),
@@ -1063,8 +1068,8 @@
       const jefReins = document.getElementById('filReinsJefatura').value;
       const carReins = document.getElementById('filReinsCarrera').value;
 
-      const todasDesg = res.desgloseReins || [];
-      const desgFiltrado = todasDesg.filter(f => {
+      const fuenteDesg = res.desgloseReinsCarrera || res.desgloseReins || [];
+      const desgFiltrado = fuenteDesg.filter(f => {
         if (modReins !== 'TODAS' && f.modalidad !== modReins) return false;
         if (jefReins !== 'TODAS' && f.jefatura !== jefReins) return false;
         if (carReins !== 'TODAS' && f.carrera && f.carrera !== carReins) return false;
@@ -1086,13 +1091,13 @@
       </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
 
       let consBase = [];
-      if (modReins === 'TODAS' && carReins === 'TODAS' && Array.isArray(res.consolidadoReins) && res.consolidadoReins.length > 0) {
-        consBase = res.consolidadoReins;
+      if (modReins === 'TODAS' && carReins === 'TODAS' && Array.isArray(res.consolidadoReinsCarrera) && res.consolidadoReinsCarrera.length > 0) {
+        consBase = res.consolidadoReinsCarrera;
       } else {
         const mapCons = new Map();
         desgFiltrado.forEach(f => {
           if (!mapCons.has(f.jefatura)) {
-            mapCons.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, fb: 0, mat: 0 });
+            mapCons.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, mat: 0 });
           }
           const it = mapCons.get(f.jefatura);
           it.unicos += f.all || 0;
@@ -1107,9 +1112,8 @@
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = consReinsRows.map(c => `<tr class="hover:bg-slate-50">
         <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
         <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${(c.unicos || 0).toLocaleString()}</td>
-        <td class="px-3 py-2 text-right font-mono text-amber-700">${(c.fb || 0).toLocaleString()}</td>
         <td class="px-3 py-2 text-right font-mono">${(c.mat || 0).toLocaleString()}</td>
-      </tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
+      </tr>`).join('') || '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
     }
 
     async function publicarCorteAFirestore() {
@@ -1474,18 +1478,21 @@
     }
 
     function actualizarFiltros() {
-      const jefaturas = Array.from(new Set([
-        ...dataAgotaProcesada.map(d => d.jefatura),
-        ...dataAlumnosProcesada.map(d => d.jefatura),
+      const jefaturasCarrera = Array.from(new Set([
+        ...dataAlumnosProcesada.map(d => obtenerJefaturaPorCarrera(d.carrera)),
         ...rawFichas.map(r => obtenerJefaturaPorCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
-        ...((resumenNubeAplicado?.consolidadoOcu || []).map(c => c.jefatura)),
-        ...((resumenNubeAplicado?.consolidadoReins || []).map(c => c.jefatura))
+        ...((resumenNubeAplicado?.consolidadoReinsCarrera || []).map(c => c.jefatura))
+      ])).filter(Boolean).sort();
+
+      const jefaturasOcu = Array.from(new Set([
+        ...dataAgotaProcesada.map(d => d.jefatura),
+        ...((resumenNubeAplicado?.consolidadoOcu || []).map(c => c.jefatura))
       ])).filter(Boolean).sort();
 
       const carreras = Array.from(new Set([
         ...dataAlumnosProcesada.map(d => d.carrera),
         ...rawFichas.map(r => limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']))),
-        ...((resumenNubeAplicado?.desgloseReins || []).map(f => f.carrera))
+        ...((resumenNubeAplicado?.desgloseReinsCarrera || []).map(f => f.carrera))
       ])).filter(Boolean).sort();
 
       const planes = Array.from(new Set([
@@ -1496,23 +1503,23 @@
 
       const selOcuJ = document.getElementById('filOcuJefatura');
       const prevOcuJ = selOcuJ.value;
-      selOcuJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturas.map(j => `<option value="${j}">${j}</option>`).join('');
-      if (jefaturas.includes(prevOcuJ)) selOcuJ.value = prevOcuJ;
+      selOcuJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturasOcu.map(j => `<option value="${j}">${j}</option>`).join('');
+      if (jefaturasOcu.includes(prevOcuJ)) selOcuJ.value = prevOcuJ;
 
       const selReinsJ = document.getElementById('filReinsJefatura');
       const prevReinsJ = selReinsJ.value;
-      selReinsJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturas.map(j => `<option value="${j}">${j}</option>`).join('');
-      if (jefaturas.includes(prevReinsJ)) selReinsJ.value = prevReinsJ;
+      selReinsJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturasCarrera.map(j => `<option value="${j}">${j}</option>`).join('');
+      if (jefaturasCarrera.includes(prevReinsJ)) selReinsJ.value = prevReinsJ;
 
       const selReinsC = document.getElementById('filReinsCarrera');
       const prevReinsC = selReinsC.value;
       selReinsC.innerHTML = '<option value="TODAS">Carrera: Todas</option>' + carreras.map(c => `<option value="${c}">${c}</option>`).join('');
       if (carreras.includes(prevReinsC)) selReinsC.value = prevReinsC;
 
-      const selAluJ = document.getElementById('filAlumnoJefatura');
+      const selAluJ = document.getElementById('filAlumnoJefaturaTabla');
       const prevAluJ = selAluJ.value;
-      selAluJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturas.map(j => `<option value="${j}">${j}</option>`).join('');
-      if (jefaturas.includes(prevAluJ)) selAluJ.value = prevAluJ;
+      selAluJ.innerHTML = '<option value="TODAS">Jefatura: Todas</option>' + jefaturasCarrera.map(j => `<option value="${j}">${j}</option>`).join('');
+      if (jefaturasCarrera.includes(prevAluJ)) selAluJ.value = prevAluJ;
 
       const selP = document.getElementById('filOcuPlan');
       const prevP = selP.value;
@@ -1672,7 +1679,6 @@
         const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
         if (!boleta || mapFichas.has(boleta)) return;
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
-        // Respetar exclusivamente la jefatura por carrera (sin Formación Básica)
         const jefatura = obtenerJefaturaPorCarrera(carrera);
         const turno = String(normalizarColumna(r, ['Turno', 'TURNO'])).trim().toUpperCase();
         const modalidad = turno === 'X' ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
@@ -1776,7 +1782,7 @@
         if (resumenNubeAplicado) {
           pintarTablasReinscripcionesDesdeNube(resumenNubeAplicado);
         } else {
-          document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>';
+          document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>';
           document.getElementById('tbodyReinscripciones').innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>';
         }
         document.getElementById('tbodyAlumnos').innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">El detalle individual por boleta requiere cargar el archivo de Horarios por Alumno en este equipo.</td></tr>';
@@ -1785,26 +1791,27 @@
       }
 
       const filtrados = dataAlumnosProcesada.filter(d => {
+        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
         if (mod !== 'TODAS' && d.modalidad !== mod) return false;
-        if (jef !== 'TODAS' && d.jefatura !== jef) return false;
+        if (jef !== 'TODAS' && jefCar !== jef) return false;
         if (car !== 'TODAS' && d.carrera !== car) return false;
         return true;
       });
 
       const mapBoletas = new Map();
       filtrados.forEach(d => {
+        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
         if (!mapBoletas.has(d.boleta)) {
           mapBoletas.set(d.boleta, {
             boleta: d.boleta, nombreAlumno: d.nombreAlumno,
             jefaturas: new Set(), planes: new Set(), secuencias: new Set(),
-            tieneFB: false, materias: 0, detalleMaterias: []
+            materias: 0, detalleMaterias: []
           });
         }
         const b = mapBoletas.get(d.boleta);
-        b.jefaturas.add(d.jefatura);
+        b.jefaturas.add(jefCar);
         b.planes.add(d.plan);
         b.secuencias.add(d.secuencia);
-        if (d.formacionBasica) b.tieneFB = true;
         b.materias++;
         b.detalleMaterias.push({
           secuencia: d.secuencia,
@@ -1831,34 +1838,34 @@
 
       const mapConsReins = new Map();
       filtrados.forEach(d => {
-        if (!mapConsReins.has(d.jefatura)) {
-          mapConsReins.set(d.jefatura, { jefatura: d.jefatura, unicos: new Set(), fb: new Set(), mat: 0 });
+        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
+        if (!mapConsReins.has(jefCar)) {
+          mapConsReins.set(jefCar, { jefatura: jefCar, unicos: new Set(), mat: 0 });
         }
-        const c = mapConsReins.get(d.jefatura);
+        const c = mapConsReins.get(jefCar);
         c.unicos.add(d.boleta);
-        if (d.formacionBasica) c.fb.add(d.boleta);
         c.mat++;
       });
 
       const filasConsR = ordenarArreglo(Array.from(mapConsReins.values()).map(c => ({
-        jefatura: c.jefatura, unicos: c.unicos.size, fb: c.fb.size, mat: c.mat
+        jefatura: c.jefatura, unicos: c.unicos.size, mat: c.mat
       })), 'consReins');
       actualizarIndicadoresOrden('consReins');
 
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = filasConsR.length === 0
-        ? '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>'
+        ? '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>'
         : filasConsR.map(c => `<tr class="hover:bg-slate-50">
             <td class="px-3 py-2 font-bold text-slate-800">${c.jefatura}</td>
             <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${c.unicos.size.toLocaleString()}</td>
-            <td class="px-3 py-2 text-right font-mono text-amber-700">${c.fb.size.toLocaleString()}</td>
             <td class="px-3 py-2 text-right font-mono">${c.mat.toLocaleString()}</td>
           </tr>`).join('');
 
       const mapJef = new Map();
       filtrados.forEach(d => {
-        const k = `${d.jefatura}|${d.modalidad}|${d.plan}`;
+        const jefCar = obtenerJefaturaPorCarrera(d.carrera);
+        const k = `${jefCar}|${d.modalidad}|${d.plan}`;
         if (!mapJef.has(k)) {
-          mapJef.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
+          mapJef.set(k, { jefatura: jefCar, modalidad: d.modalidad, plan: d.plan, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
         }
         const item = mapJef.get(k);
         item.all.add(d.boleta);
@@ -1893,8 +1900,8 @@
 
     function renderTablaAlumnos() {
       const jefFiltroSup = document.getElementById('filReinsJefatura').value;
-      const jef = document.getElementById('filAlumnoJefatura').value !== 'TODAS'
-        ? document.getElementById('filAlumnoJefatura').value
+      const jef = document.getElementById('filAlumnoJefaturaTabla').value !== 'TODAS'
+        ? document.getElementById('filAlumnoJefaturaTabla').value
         : jefFiltroSup;
       const q = document.getElementById('filAlumnoBuscar').value.trim().toLowerCase();
 

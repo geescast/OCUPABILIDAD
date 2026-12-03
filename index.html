@@ -561,6 +561,10 @@
                   class="text-xs font-semibold px-3 py-2 rounded-lg bg-[#6B1D3A] text-white hover:bg-[#54152D] transition flex items-center gap-1.5">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i> Cargar Corte Anterior
           </button>
+          <button onclick="calcularMovimientos(); renderMovimientos();"
+                  class="text-xs font-semibold px-3 py-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Recalcular Movimientos
+          </button>
           <input type="file" id="inputAlumnosAnterior" accept=".xlsx,.xls,.csv" class="hidden" onchange="procesarCorteAnterior(this.files[0])" />
           <span id="badgeCorteAnterior" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
             Corte Anterior: No cargado
@@ -1039,18 +1043,6 @@
       })), 'consOcu');
       actualizarIndicadoresOrden('consOcu');
 
-      const totGrupos = consOcuRows.reduce((a, b) => a + b.grupos, 0);
-      const totCupo = consOcuRows.reduce((a, b) => a + b.cupo, 0);
-      const totIns = consOcuRows.reduce((a, b) => a + b.inscritos, 0);
-      const pctTot = totCupo > 0 ? (totIns / totCupo) * 100 : 0;
-
-      document.getElementById('kpiAgotaGrupos').textContent = totGrupos.toLocaleString();
-      document.getElementById('kpiAgotaCupo').textContent = totCupo.toLocaleString();
-      document.getElementById('kpiAgotaInscritos').textContent = totIns.toLocaleString();
-      document.getElementById('kpiAgotaDisp').textContent = `${(totCupo - totIns).toLocaleString()} disponibles`;
-      document.getElementById('kpiAgotaPct').textContent = `${pctTot.toFixed(1)}%`;
-      document.getElementById('barAgotaPct').style.width = `${Math.min(100, pctTot)}%`;
-
       document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = consOcuRows.map(r => {
         const p = r.pctOcup.toFixed(1);
         return `<tr class="hover:bg-slate-50">
@@ -1090,8 +1082,7 @@
     function pintarTablasReinscripcionesDesdeNube(res) {
       if (!res) return;
       const modReins = document.getElementById('filReinsModalidad').value;
-      const fuenteDesg = res.desgloseReinsCarrera || res.desgloseReins || [];
-      const desgFiltrado = ordenarArreglo(fuenteDesg.filter(f => modReins === 'TODAS' || f.modalidad === modReins), 'desgReins');
+      const desgFiltrado = ordenarArreglo((res.desgloseReins || []).filter(f => modReins === 'TODAS' || f.modalidad === modReins), 'desgReins');
       actualizarIndicadoresOrden('desgReins');
 
       document.getElementById('tbodyReinscripciones').innerHTML = desgFiltrado.map(f => `<tr class="hover:bg-slate-50">
@@ -1105,19 +1096,7 @@
         <td class="px-3 py-2 text-right font-mono">${(f.mat || 0).toLocaleString()}</td>
       </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
 
-      let consBase = res.consolidadoReins || res.consolidadoReinsCarrera || [];
-      if (consBase.length === 0 && fuenteDesg.length > 0) {
-        const mapC = new Map();
-        fuenteDesg.forEach(f => {
-          if (!mapC.has(f.jefatura)) mapC.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, fb: 0, mat: 0 });
-          const it = mapC.get(f.jefatura);
-          it.unicos += f.all || 0;
-          it.mat += f.mat || 0;
-        });
-        consBase = Array.from(mapC.values());
-      }
-
-      const consReinsRows = ordenarArreglo(consBase, 'consReins');
+      const consReinsRows = ordenarArreglo(res.consolidadoReins || [], 'consReins');
       actualizarIndicadoresOrden('consReins');
 
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = consReinsRows.map(c => `<tr class="hover:bg-slate-50">
@@ -1988,13 +1967,13 @@
       const vistos = new Set();
       const mapa = new Map();
       rows.forEach(r => {
-        const boleta = String(normalizarColumna(r, ['Boleta'])).trim();
+        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
         if (!boleta) return;
-        const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno'])).trim();
+        const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno', 'NOMBREALUMNO', 'Nombre_Alumno'])).trim();
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
         const plan = String(normalizarColumna(r, ['Plan_estud', 'PLAN_ESTUD'])).trim();
-        const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim();
-        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'MATERIA'])).trim();
+        const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim().toUpperCase();
+        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'CVEMATERIA', 'MATERIA'])).trim().toUpperCase();
         const materia = String(normalizarColumna(r, ['Materia', 'NOMBRE_MATERIA'])).trim();
         const kEx = `${boleta}|${cveMateria}|${secuencia}`;
         if (filtrar20 && vistos.has(kEx)) return;
@@ -2110,6 +2089,10 @@
         act.classList.add('border-[#6B1D3A]', 'text-[#6B1D3A]', 'font-semibold');
       }
       if (tabId === 'nivelacion') renderNivelacion();
+      if (tabId === 'movimientos') {
+        calcularMovimientos();
+        renderMovimientos();
+      }
     }
 
     function abrirModalReglas() {

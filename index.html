@@ -185,9 +185,9 @@
       </div>
 
       <div class="pb-2 flex items-center gap-2 flex-wrap">
-        <button onclick="exportarReporteUTEYCVHastaK()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#6B1D3A] hover:bg-[#54152D] text-white transition flex items-center gap-1.5 shadow-sm" title="Exporta columnas A–K sin registros del 20% para UTEYCV">
+        <button onclick="exportarReporteUTEYCVHastaK()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#6B1D3A] hover:bg-[#54152D] text-white transition flex items-center gap-1.5 shadow-sm" title="Exporta No Escolarizada (3.er carácter X), sin 20% y con movimientos">
           <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
-          Reporte UTEYCV (A–K)
+          UTEYCV
         </button>
         <button onclick="exportarExcelCompleto()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-sm">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -385,7 +385,7 @@
         <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-sm font-bold text-slate-800">Reporte de Reinscripciones (Sin Registros del 20%)</h2>
-            <p class="text-xs text-slate-500">Filtra por modalidad y consulta el detalle neto de inscripciones (Columnas A–K)</p>
+            <p class="text-xs text-slate-500">Filtra por modalidad y consulta el detalle neto de inscripciones (No Escolarizada · Sin 20% · Movimientos)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
             <select id="filReinsModalidad" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border font-semibold">
@@ -396,7 +396,7 @@
             <input type="text" id="filReporteReinsBuscar" oninput="renderReporteDetalladoReins()" placeholder="Buscar boleta, alumno, materia o RFC..."
                    class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-white border w-60" />
             <button onclick="exportarReporteUTEYCVHastaK()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#6B1D3A] hover:bg-[#54152D] text-white transition">
-              Descargar A–K (.xlsx)
+              Descargar UTEYCV
             </button>
             <span id="countReporteReins" class="text-xs font-mono font-bold text-slate-600 px-2">0 reg.</span>
           </div>
@@ -771,6 +771,17 @@
 
     const DB_NAME = 'GestionEscolarSAES_DB';
     const STORE_NAME = 'reportes';
+
+    function obtenerTimestampDescarga() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    }
+
+    function esSecuenciaNoEscolarizadaX(secuencia) {
+      const sec = String(secuencia || '').trim().toUpperCase();
+      return sec.length >= 3 && sec.charAt(2) === 'X';
+    }
 
     function leerBufferComoFilas(arrayBuffer) {
       const textDecoder = new TextDecoder('utf-8');
@@ -1302,8 +1313,7 @@
     }
 
     function obtenerModalidad(secuencia) {
-      const sec = String(secuencia || '').trim().toUpperCase();
-      return (sec.length >= 3 && sec.charAt(2) === 'X') ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
+      return esSecuenciaNoEscolarizadaX(secuencia) ? 'NO ESCOLARIZADA' : 'ESCOLARIZADO';
     }
 
     function esFormacionBasica(plan, secuencia) {
@@ -1468,8 +1478,8 @@
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
         const plan = String(normalizarColumna(r, ['Plan_estud', 'PLAN_ESTUD'])).trim();
         const especialidad = String(normalizarColumna(r, ['Especialidad', 'ESPECIALIDAD'])).trim();
-        const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim();
-        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'CVEMATERIA', 'MATERIA'])).trim();
+        const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim().toUpperCase();
+        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'CVEMATERIA', 'MATERIA'])).trim().toUpperCase();
         const materia = String(normalizarColumna(r, ['Materia', 'NOMBRE_MATERIA'])).trim();
         const rfc = String(normalizarColumna(r, ['RFC'])).trim();
         const docente = String(normalizarColumna(r, ['NombreProfesor', 'NOMBRE_PROFESOR'])).trim();
@@ -1690,12 +1700,11 @@
     }
 
     function obtenerRegistrosUTEYCVHastaK() {
-      const mod = document.getElementById('filReinsModalidad').value;
       const q = (document.getElementById('filReporteReinsBuscar')?.value || '').trim().toLowerCase();
 
       const filtrados = dataAlumnosProcesada.filter(d => {
         if (d.pctEval === 20) return false;
-        if (mod !== 'TODAS' && d.modalidad !== mod) return false;
+        if (!esSecuenciaNoEscolarizadaX(d.secuencia)) return false;
         if (q && !(
           (d.modalidad || '').toLowerCase().includes(q) ||
           (d.boleta || '').toLowerCase().includes(q) ||
@@ -1712,14 +1721,22 @@
       return ordenarArreglo(filtrados, 'repReins');
     }
 
+    function obtenerMovimientosUTEYCV() {
+      return dataMovimientos.filter(m => {
+        const secActNoEsc = esSecuenciaNoEscolarizadaX(m.act);
+        const secAntNoEsc = esSecuenciaNoEscolarizadaX(m.ant);
+        return secActNoEsc || secAntNoEsc;
+      });
+    }
+
     function exportarReporteUTEYCVHastaK() {
       const filas = obtenerRegistrosUTEYCVHastaK();
-      if (!filas || filas.length === 0) {
-        alert('No hay registros de reinscripciones cargados para exportar a UTEYCV.');
+      const movsUTEYCV = obtenerMovimientosUTEYCV();
+      if ((!filas || filas.length === 0) && (!movsUTEYCV || movsUTEYCV.length === 0)) {
+        alert('No hay registros de reinscripciones no escolarizadas (3.er carácter X) cargados para exportar a UTEYCV.');
         return;
       }
 
-      // Columnas A a K solicitadas
       const filasAK = filas.map(d => ({
         Periodo_escolar: d.periodo || '',
         Carrera: d.carrera || '',
@@ -1735,9 +1752,21 @@
       }));
 
       const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(filasAK);
-      XLSX.utils.book_append_sheet(wb, ws, 'Reinscripciones_UTEYCV');
-      XLSX.writeFile(wb, `Reporte_UTEYCV_Hasta_K_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasAK), 'Reinscripciones_UTEYCV');
+
+      const filasMov = movsUTEYCV.map(m => ({
+        Tipo_Movimiento: m.etiqueta || m.tipo || '',
+        Boleta: m.boleta || '',
+        NombreAlumno: m.alumno || '',
+        Jefatura: m.jefatura || '',
+        Materia: m.materia || '',
+        Grupo_Anterior: m.ant || '',
+        Grupo_Actual: m.act || ''
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasMov), 'Movimientos_UTEYCV');
+
+      const nombreArchivo = `Reporte_UTEYCV_${obtenerTimestampDescarga()}.xlsx`;
+      XLSX.writeFile(wb, nombreArchivo);
     }
 
     function renderReporteDetalladoReins() {
@@ -2280,7 +2309,7 @@
           Accion_Sugerida: c.accion
         }))), 'Nivelacion');
       }
-      XLSX.writeFile(wb, `Reporte_Gestion_Escolar_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(wb, `Reporte_Gestion_Escolar_${obtenerTimestampDescarga()}.xlsx`);
     }
 
     lucide.createIcons();

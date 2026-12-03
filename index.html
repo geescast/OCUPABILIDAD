@@ -184,7 +184,11 @@
         </button>
       </div>
 
-      <div class="pb-2 flex items-center gap-2">
+      <div class="pb-2 flex items-center gap-2 flex-wrap">
+        <button onclick="exportarReporteUTEYCVHastaK()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#6B1D3A] hover:bg-[#54152D] text-white transition flex items-center gap-1.5 shadow-sm" title="Exporta columnas A–K sin registros del 20% para UTEYCV">
+          <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+          Reporte UTEYCV (A–K)
+        </button>
         <button onclick="exportarExcelCompleto()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-sm">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           Exportar Excel (.xlsx)
@@ -381,7 +385,7 @@
         <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-sm font-bold text-slate-800">Reporte de Reinscripciones (Sin Registros del 20%)</h2>
-            <p class="text-xs text-slate-500">Filtra por modalidad y consulta el detalle neto de inscripciones</p>
+            <p class="text-xs text-slate-500">Filtra por modalidad y consulta el detalle neto de inscripciones (Columnas A–K)</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
             <select id="filReinsModalidad" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border font-semibold">
@@ -391,6 +395,9 @@
             </select>
             <input type="text" id="filReporteReinsBuscar" oninput="renderReporteDetalladoReins()" placeholder="Buscar boleta, alumno, materia o RFC..."
                    class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-white border w-60" />
+            <button onclick="exportarReporteUTEYCVHastaK()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#6B1D3A] hover:bg-[#54152D] text-white transition">
+              Descargar A–K (.xlsx)
+            </button>
             <span id="countReporteReins" class="text-xs font-mono font-bold text-slate-600 px-2">0 reg.</span>
           </div>
         </div>
@@ -664,7 +671,7 @@
               </tr>
             </thead>
             <tbody id="tbodyConciliacion" class="divide-y divide-slate-100">
-              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Sin datos cargados.</td></tr>
+              <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Sin datos.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1682,11 +1689,12 @@
       }).join('') || '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Sin registros.</td></tr>';
     }
 
-    function renderReporteDetalladoReins() {
+    function obtenerRegistrosUTEYCVHastaK() {
       const mod = document.getElementById('filReinsModalidad').value;
       const q = (document.getElementById('filReporteReinsBuscar')?.value || '').trim().toLowerCase();
 
       const filtrados = dataAlumnosProcesada.filter(d => {
+        if (d.pctEval === 20) return false;
         if (mod !== 'TODAS' && d.modalidad !== mod) return false;
         if (q && !(
           (d.modalidad || '').toLowerCase().includes(q) ||
@@ -1701,7 +1709,39 @@
         return true;
       });
 
-      const ordenados = ordenarArreglo(filtrados, 'repReins');
+      return ordenarArreglo(filtrados, 'repReins');
+    }
+
+    function exportarReporteUTEYCVHastaK() {
+      const filas = obtenerRegistrosUTEYCVHastaK();
+      if (!filas || filas.length === 0) {
+        alert('No hay registros de reinscripciones cargados para exportar a UTEYCV.');
+        return;
+      }
+
+      // Columnas A a K solicitadas
+      const filasAK = filas.map(d => ({
+        Periodo_escolar: d.periodo || '',
+        Carrera: d.carrera || '',
+        Plan_estud: d.plan || '',
+        Especialidad: d.especialidad || '',
+        Secuencia: d.secuencia || '',
+        CveMateria: d.cveMateria || '',
+        Materia: d.materia || '',
+        RFC: d.rfc || '',
+        NombreProfesor: d.docente || '',
+        Boleta: d.boleta || '',
+        NombreAlumno: d.nombreAlumno || ''
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(filasAK);
+      XLSX.utils.book_append_sheet(wb, ws, 'Reinscripciones_UTEYCV');
+      XLSX.writeFile(wb, `Reporte_UTEYCV_Hasta_K_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function renderReporteDetalladoReins() {
+      const ordenados = obtenerRegistrosUTEYCVHastaK();
       ultimoReporteDetalladoReins = ordenados;
       actualizarIndicadoresOrden('repReins');
 
@@ -2219,7 +2259,7 @@
       }
       if (ultimoReporteDetalladoReins.length > 0) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ultimoReporteDetalladoReins.map(d => ({
-          Modalidad: d.modalidad, Periodo_escolar: d.periodo, Carrera: d.carrera, Plan_estud: d.plan,
+          Periodo_escolar: d.periodo, Carrera: d.carrera, Plan_estud: d.plan,
           Especialidad: d.especialidad, Secuencia: d.secuencia, CveMateria: d.cveMateria,
           Materia: d.materia, RFC: d.rfc, NombreProfesor: d.docente,
           Boleta: d.boleta, NombreAlumno: d.nombreAlumno

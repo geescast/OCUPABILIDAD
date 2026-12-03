@@ -126,7 +126,7 @@
               </div>
               <div class="min-w-0">
                 <p id="statusAlumnosTitle" class="text-sm font-semibold text-slate-700 truncate">Seleccionar Alumnos (.xlsx / .csv)</p>
-                <p id="statusAlumnosSub" class="text-xs text-slate-500 truncate">Reinscripciones y horarios</p>
+                <p id="statusAlumnosSub" class="text-xs text-slate-500 truncate">Reinscripciones y horarios por boleta</p>
               </div>
             </div>
             <span id="badgeAlumnos" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0">Pendiente</span>
@@ -1039,6 +1039,18 @@
       })), 'consOcu');
       actualizarIndicadoresOrden('consOcu');
 
+      const totGrupos = consOcuRows.reduce((a, b) => a + b.grupos, 0);
+      const totCupo = consOcuRows.reduce((a, b) => a + b.cupo, 0);
+      const totIns = consOcuRows.reduce((a, b) => a + b.inscritos, 0);
+      const pctTot = totCupo > 0 ? (totIns / totCupo) * 100 : 0;
+
+      document.getElementById('kpiAgotaGrupos').textContent = totGrupos.toLocaleString();
+      document.getElementById('kpiAgotaCupo').textContent = totCupo.toLocaleString();
+      document.getElementById('kpiAgotaInscritos').textContent = totIns.toLocaleString();
+      document.getElementById('kpiAgotaDisp').textContent = `${(totCupo - totIns).toLocaleString()} disponibles`;
+      document.getElementById('kpiAgotaPct').textContent = `${pctTot.toFixed(1)}%`;
+      document.getElementById('barAgotaPct').style.width = `${Math.min(100, pctTot)}%`;
+
       document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = consOcuRows.map(r => {
         const p = r.pctOcup.toFixed(1);
         return `<tr class="hover:bg-slate-50">
@@ -1078,7 +1090,8 @@
     function pintarTablasReinscripcionesDesdeNube(res) {
       if (!res) return;
       const modReins = document.getElementById('filReinsModalidad').value;
-      const desgFiltrado = ordenarArreglo((res.desgloseReins || []).filter(f => modReins === 'TODAS' || f.modalidad === modReins), 'desgReins');
+      const fuenteDesg = res.desgloseReinsCarrera || res.desgloseReins || [];
+      const desgFiltrado = ordenarArreglo(fuenteDesg.filter(f => modReins === 'TODAS' || f.modalidad === modReins), 'desgReins');
       actualizarIndicadoresOrden('desgReins');
 
       document.getElementById('tbodyReinscripciones').innerHTML = desgFiltrado.map(f => `<tr class="hover:bg-slate-50">
@@ -1092,7 +1105,19 @@
         <td class="px-3 py-2 text-right font-mono">${(f.mat || 0).toLocaleString()}</td>
       </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin datos para el filtro seleccionado.</td></tr>';
 
-      const consReinsRows = ordenarArreglo(res.consolidadoReins || [], 'consReins');
+      let consBase = res.consolidadoReins || res.consolidadoReinsCarrera || [];
+      if (consBase.length === 0 && fuenteDesg.length > 0) {
+        const mapC = new Map();
+        fuenteDesg.forEach(f => {
+          if (!mapC.has(f.jefatura)) mapC.set(f.jefatura, { jefatura: f.jefatura, unicos: 0, fb: 0, mat: 0 });
+          const it = mapC.get(f.jefatura);
+          it.unicos += f.all || 0;
+          it.mat += f.mat || 0;
+        });
+        consBase = Array.from(mapC.values());
+      }
+
+      const consReinsRows = ordenarArreglo(consBase, 'consReins');
       actualizarIndicadoresOrden('consReins');
 
       document.getElementById('tbodyConsolidadoJefaturaReins').innerHTML = consReinsRows.map(c => `<tr class="hover:bg-slate-50">
@@ -1327,10 +1352,15 @@
           document.getElementById('badgeAgota').textContent = 'Cargado';
           document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
         } else {
-          rawAlumnos = rows;
-          guardarEnDB('alumnos', { name: file.name, rows });
+          const conBoleta = rows.filter(r => String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim() !== '');
+          if (conBoleta.length === 0) {
+            alert('El archivo seleccionado no contiene columna "Boleta". Asegúrate de subir el Reporte de Horarios por Alumno.');
+            return;
+          }
+          rawAlumnos = conBoleta;
+          guardarEnDB('alumnos', { name: file.name, rows: rawAlumnos });
           document.getElementById('statusAlumnosTitle').textContent = file.name;
-          document.getElementById('statusAlumnosSub').textContent = `${rows.length.toLocaleString()} registros cargados y guardados`;
+          document.getElementById('statusAlumnosSub').textContent = `${rawAlumnos.length.toLocaleString()} registros cargados y guardados`;
           document.getElementById('badgeAlumnos').textContent = 'Cargado';
           document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
         }
@@ -1344,8 +1374,8 @@
       const reader = new FileReader();
       reader.onload = function (e) {
         const rows = leerBufferComoFilas(e.target.result);
-        rawAlumnosAnterior = rows;
-        guardarEnDB('anterior', { name: file.name, rows });
+        rawAlumnosAnterior = rows.filter(r => String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim() !== '');
+        guardarEnDB('anterior', { name: file.name, rows: rawAlumnosAnterior });
         document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${file.name} (${rawAlumnosAnterior.length.toLocaleString()})`;
         calcularMovimientos();
         renderMovimientos();
@@ -1405,6 +1435,8 @@
       const llavesAlumnoMatSecVistas = new Set();
 
       rawAlumnos.forEach(r => {
+        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
+        if (!boleta) return;
         const periodo = String(normalizarColumna(r, ['Periodo_escolar', 'PERIODO_ESCOLAR'])).trim();
         if (periodo && !periodoDetectado) periodoDetectado = periodo;
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
@@ -1414,7 +1446,6 @@
         const materia = String(normalizarColumna(r, ['Materia', 'NOMBRE_MATERIA'])).trim();
         const rfc = String(normalizarColumna(r, ['RFC'])).trim();
         const docente = String(normalizarColumna(r, ['NombreProfesor', 'NOMBRE_PROFESOR'])).trim();
-        const boleta = String(normalizarColumna(r, ['Boleta'])).trim();
         const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno'])).trim();
 
         const lunes = String(normalizarColumna(r, ['Lunes', 'LUNES'])).trim();
@@ -1773,6 +1804,7 @@
 
       const mapBoletas = new Map();
       filtrados.forEach(d => {
+        if (!d.boleta) return;
         if (!mapBoletas.has(d.boleta)) {
           mapBoletas.set(d.boleta, {
             boleta: d.boleta, nombreAlumno: d.nombreAlumno,
@@ -1957,6 +1989,7 @@
       const mapa = new Map();
       rows.forEach(r => {
         const boleta = String(normalizarColumna(r, ['Boleta'])).trim();
+        if (!boleta) return;
         const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno'])).trim();
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
         const plan = String(normalizarColumna(r, ['Plan_estud', 'PLAN_ESTUD'])).trim();

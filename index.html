@@ -362,7 +362,7 @@
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Inscripciones Netas</p>
           <p id="kpiReinsMaterias" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
-          <p id="kpiReinsOmitidas20" class="text-[11px] text-slate-400 mt-0.5">Total neto del corte</p>
+          <p id="kpiReinsOmitidas20" class="text-[11px] text-slate-400 mt-0.5">Sin registros del 20%</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Alumnos en Formación Básica</p>
@@ -373,6 +373,49 @@
           <p class="text-xs font-medium text-slate-500">Carga Promedio</p>
           <p id="kpiReinsPromedio" class="text-2xl font-extrabold text-blue-700 mt-1">0.00</p>
           <p class="text-[11px] text-slate-400 mt-0.5">Materias / boleta única</p>
+        </div>
+      </div>
+
+      <!-- Filtro por Modalidad y Reporte Detallado de Reinscripciones (sin registros del 20%) -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+        <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Reporte de Reinscripciones (Sin Registros del 20%)</h2>
+            <p class="text-xs text-slate-500">Filtra por modalidad y consulta el detalle neto de inscripciones</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <select id="filReinsModalidad" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border font-semibold">
+              <option value="TODAS">Modalidad: Todas</option>
+              <option value="ESCOLARIZADO">Escolarizado</option>
+              <option value="NO ESCOLARIZADA">No Escolarizada</option>
+            </select>
+            <input type="text" id="filReporteReinsBuscar" oninput="renderReporteDetalladoReins()" placeholder="Buscar boleta, alumno, materia o RFC..."
+                   class="text-xs border-slate-300 rounded-lg px-3 py-1.5 bg-white border w-60" />
+            <span id="countReporteReins" class="text-xs font-mono font-bold text-slate-600 px-2">0 reg.</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-[420px] custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 sticky top-0 z-10">
+              <tr>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'modalidad', 'text')">Modalidad <span id="sort-repReins-modalidad"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'periodo', 'text')">Periodo_escolar <span id="sort-repReins-periodo"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'carrera', 'text')">Carrera <span id="sort-repReins-carrera"></span></th>
+                <th class="px-3 py-2.5 text-center sortable" onclick="ordenarTabla('repReins', 'plan', 'num')">Plan_estud <span id="sort-repReins-plan"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'especialidad', 'text')">Especialidad <span id="sort-repReins-especialidad"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'secuencia', 'text')">Secuencia <span id="sort-repReins-secuencia"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'cveMateria', 'text')">CveMateria <span id="sort-repReins-cveMateria"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'materia', 'text')">Materia <span id="sort-repReins-materia"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'rfc', 'text')">RFC <span id="sort-repReins-rfc"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'docente', 'text')">NombreProfesor <span id="sort-repReins-docente"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'boleta', 'text')">Boleta <span id="sort-repReins-boleta"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('repReins', 'nombreAlumno', 'text')">NombreAlumno <span id="sort-repReins-nombreAlumno"></span></th>
+              </tr>
+            </thead>
+            <tbody id="tbodyReporteDetalladoReins" class="divide-y divide-slate-100">
+              <tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">Sin datos cargados en esta sesión.</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -400,16 +443,9 @@
 
       <!-- Desglose por Jefatura, Modalidad y Plan -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
-        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-800">Desglose por Jefatura, Modalidad y Plan</h2>
-            <p class="text-xs text-slate-500">Concentrado de reinscripciones por coordinación y plan de estudios</p>
-          </div>
-          <select id="filReinsModalidad" onchange="renderReinscripciones()" class="text-xs border-slate-300 rounded-lg px-2.5 py-1.5 bg-white border no-print">
-            <option value="TODAS">Modalidad: Todas</option>
-            <option value="ESCOLARIZADO">Escolarizado</option>
-            <option value="NO ESCOLARIZADA">No Escolarizada</option>
-          </select>
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80">
+          <h2 class="text-sm font-bold text-slate-800">Desglose por Jefatura, Modalidad y Plan</h2>
+          <p class="text-xs text-slate-500">Concentrado de reinscripciones por coordinación y plan de estudios</p>
         </div>
         <div class="overflow-x-auto custom-scrollbar">
           <table class="w-full text-xs text-left">
@@ -697,6 +733,7 @@
     let grupos8020Detectados = [];
     let resumenAlumnosGlobal = [];
     let ultimoListadoNivelacion = [];
+    let ultimoReporteDetalladoReins = [];
     let boletasExpandidas = new Set();
     let nombreJefaturaFB = 'Jefatura de Formación Básica';
     let timestampCorte = '';
@@ -708,6 +745,7 @@
       detOcu: { col: null, dir: 'desc', tipo: 'num' },
       consReins: { col: null, dir: 'desc', tipo: 'num' },
       desgReins: { col: null, dir: 'asc', tipo: 'text' },
+      repReins: { col: null, dir: 'asc', tipo: 'text' },
       alumnos: { col: null, dir: 'asc', tipo: 'text' },
       nivelacion: { col: 'inscritosBaja', dir: 'asc', tipo: 'num' },
       movimientos: { col: null, dir: 'asc', tipo: 'text' }
@@ -788,6 +826,8 @@
         renderOcupabilidad();
       } else if (tablaKey === 'consReins' || tablaKey === 'desgReins') {
         renderReinscripciones();
+      } else if (tablaKey === 'repReins') {
+        renderReporteDetalladoReins();
       } else if (tablaKey === 'alumnos') {
         renderTablaAlumnos();
       } else if (tablaKey === 'nivelacion') {
@@ -1420,12 +1460,13 @@
         if (periodo && !periodoDetectado) periodoDetectado = periodo;
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
         const plan = String(normalizarColumna(r, ['Plan_estud', 'PLAN_ESTUD'])).trim();
+        const especialidad = String(normalizarColumna(r, ['Especialidad', 'ESPECIALIDAD'])).trim();
         const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim();
-        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'MATERIA'])).trim();
+        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'CVEMATERIA', 'MATERIA'])).trim();
         const materia = String(normalizarColumna(r, ['Materia', 'NOMBRE_MATERIA'])).trim();
         const rfc = String(normalizarColumna(r, ['RFC'])).trim();
         const docente = String(normalizarColumna(r, ['NombreProfesor', 'NOMBRE_PROFESOR'])).trim();
-        const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno'])).trim();
+        const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno', 'NOMBREALUMNO'])).trim();
 
         const lunes = String(normalizarColumna(r, ['Lunes', 'LUNES'])).trim();
         const martes = String(normalizarColumna(r, ['Martes', 'MARTES'])).trim();
@@ -1449,7 +1490,7 @@
 
         const info = analizarRegistro(carrera, plan, secuencia);
         dataAlumnosProcesada.push({
-          ...info, periodo, cveMateria, materia, rfc, docente, boleta, nombreAlumno, pctEval,
+          ...info, periodo, especialidad, cveMateria, materia, rfc, docente, boleta, nombreAlumno, pctEval,
           horario: { lunes, martes, miercoles, jueves, viernes, sabado }
         });
       });
@@ -1641,6 +1682,48 @@
       }).join('') || '<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Sin registros.</td></tr>';
     }
 
+    function renderReporteDetalladoReins() {
+      const mod = document.getElementById('filReinsModalidad').value;
+      const q = (document.getElementById('filReporteReinsBuscar')?.value || '').trim().toLowerCase();
+
+      const filtrados = dataAlumnosProcesada.filter(d => {
+        if (mod !== 'TODAS' && d.modalidad !== mod) return false;
+        if (q && !(
+          (d.modalidad || '').toLowerCase().includes(q) ||
+          (d.boleta || '').toLowerCase().includes(q) ||
+          (d.nombreAlumno || '').toLowerCase().includes(q) ||
+          (d.cveMateria || '').toLowerCase().includes(q) ||
+          (d.materia || '').toLowerCase().includes(q) ||
+          (d.secuencia || '').toLowerCase().includes(q) ||
+          (d.rfc || '').toLowerCase().includes(q) ||
+          (d.docente || '').toLowerCase().includes(q)
+        )) return false;
+        return true;
+      });
+
+      const ordenados = ordenarArreglo(filtrados, 'repReins');
+      ultimoReporteDetalladoReins = ordenados;
+      actualizarIndicadoresOrden('repReins');
+
+      document.getElementById('countReporteReins').textContent = `${ordenados.length.toLocaleString()} reg.`;
+      document.getElementById('tbodyReporteDetalladoReins').innerHTML = ordenados.slice(0, 300).map(d => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 text-[11px] font-semibold text-slate-700">${d.modalidad || '—'}</td>
+          <td class="px-3 py-2 font-mono">${d.periodo || '—'}</td>
+          <td class="px-3 py-2 text-[11px] font-medium">${d.carrera || '—'}</td>
+          <td class="px-3 py-2 text-center font-mono">${d.plan || '—'}</td>
+          <td class="px-3 py-2 text-[11px] text-slate-600">${d.especialidad || '—'}</td>
+          <td class="px-3 py-2 font-mono font-bold">${d.secuencia || '—'}</td>
+          <td class="px-3 py-2 font-mono">${d.cveMateria || '—'}</td>
+          <td class="px-3 py-2">${d.materia || '—'}</td>
+          <td class="px-3 py-2 font-mono text-[11px]">${d.rfc || '—'}</td>
+          <td class="px-3 py-2 text-[11px]">${d.docente || '—'}</td>
+          <td class="px-3 py-2 font-mono font-bold">${d.boleta || '—'}</td>
+          <td class="px-3 py-2">${d.nombreAlumno || '—'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">Sin registros para el filtro seleccionado.</td></tr>';
+    }
+
     function renderNivelacion() {
       const minAlumnos = Math.max(1, Number(document.getElementById('inputMinimoNivelacion').value) || 15);
       const mod = document.getElementById('filNivModalidad').value;
@@ -1767,6 +1850,8 @@
     }
 
     function renderReinscripciones() {
+      renderReporteDetalladoReins();
+
       if (dataAlumnosProcesada.length === 0) {
         if (resumenNubeAplicado) {
           pintarTablasReinscripcionesDesdeNube(resumenNubeAplicado);
@@ -1967,13 +2052,13 @@
       const vistos = new Set();
       const mapa = new Map();
       rows.forEach(r => {
-        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
+        const boleta = String(normalizarColumna(r, ['Boleta'])).trim();
         if (!boleta) return;
-        const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno', 'NOMBREALUMNO', 'Nombre_Alumno'])).trim();
+        const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno'])).trim();
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
         const plan = String(normalizarColumna(r, ['Plan_estud', 'PLAN_ESTUD'])).trim();
         const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim().toUpperCase();
-        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'CVEMATERIA', 'MATERIA'])).trim().toUpperCase();
+        const cveMateria = String(normalizarColumna(r, ['CveMateria', 'MATERIA'])).trim().toUpperCase();
         const materia = String(normalizarColumna(r, ['Materia', 'NOMBRE_MATERIA'])).trim();
         const kEx = `${boleta}|${cveMateria}|${secuencia}`;
         if (filtrar20 && vistos.has(kEx)) return;
@@ -2132,7 +2217,14 @@
           Cupo: d.cupo, Inscritos: d.inscritos, Porcentaje_Ocup: Number(d.pctOcup.toFixed(1))
         }))), 'Ocupabilidad');
       }
-      if (resumenAlumnosGlobal.length > 0) {
+      if (ultimoReporteDetalladoReins.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ultimoReporteDetalladoReins.map(d => ({
+          Modalidad: d.modalidad, Periodo_escolar: d.periodo, Carrera: d.carrera, Plan_estud: d.plan,
+          Especialidad: d.especialidad, Secuencia: d.secuencia, CveMateria: d.cveMateria,
+          Materia: d.materia, RFC: d.rfc, NombreProfesor: d.docente,
+          Boleta: d.boleta, NombreAlumno: d.nombreAlumno
+        }))), 'Reporte_Reinscripciones');
+      } else if (resumenAlumnosGlobal.length > 0) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumenAlumnosGlobal.map(a => ({
           Boleta: a.boleta, Alumno: a.nombreAlumno, Jefaturas: a.jefaturaStr,
           Planes: a.planStr, Materias_Netas: a.materias, Secuencias: a.secuenciasStr

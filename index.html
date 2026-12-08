@@ -663,10 +663,11 @@
                 <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'materia', 'text')">Materia <span id="sort-movimientos-materia"></span></th>
                 <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'ant', 'text')">Grupo Ant. <span id="sort-movimientos-ant"></span></th>
                 <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'act', 'text')">Grupo Act. <span id="sort-movimientos-act"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('movimientos', 'fechaMov', 'text')">Fecha Mov. <span id="sort-movimientos-fechaMov"></span></th>
               </tr>
             </thead>
             <tbody id="tbodyMovimientos" class="divide-y divide-slate-100">
-              <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin movimientos registrados.</td></tr>
+              <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin movimientos registrados.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1838,9 +1839,9 @@
         Materia: m.materia || '',
         Grupo_Anterior: m.ant || '',
         Grupo_Actual: m.act || '',
+        Fecha_Movimiento: m.fechaMov || '',
         Corte_Anterior: metaCorteAnterior.name || '',
-        Corte_Actual: metaCorteActual.name || '',
-        Fecha_Deteccion: fechaDeteccionMov || ''
+        Corte_Actual: metaCorteActual.name || ''
       }));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasMov), 'Movimientos_UTEYCV');
 
@@ -2226,6 +2227,8 @@
         actualizarInfoCortesMovimientos();
         return;
       }
+      const ahoraMov = formatearFechaHoraActual();
+      fechaDeteccionMov = ahoraMov;
       const ant = prepararCorte(rawAlumnosAnterior);
       const act = prepararCorte(rawAlumnos);
       const llaves = new Set([...ant.keys(), ...act.keys()]);
@@ -2243,17 +2246,16 @@
         const sinAct = lAct.filter((_, i) => !matchAct.has(i));
         const pares = Math.min(sinAnt.length, sinAct.length);
         for (let i = 0; i < pares; i++) {
-          dataMovimientos.push({ tipo: 'CAMBIO_GRUPO', etiqueta: 'Cambio de Grupo', boleta: sinAct[i].boleta, alumno: sinAct[i].nombreAlumno, jefatura: sinAct[i].jefatura, materia: `${sinAct[i].cveMateria} - ${sinAct[i].materia}`, ant: sinAnt[i].secuencia, act: sinAct[i].secuencia });
+          dataMovimientos.push({ tipo: 'CAMBIO_GRUPO', etiqueta: 'Cambio de Grupo', boleta: sinAct[i].boleta, alumno: sinAct[i].nombreAlumno, jefatura: sinAct[i].jefatura, materia: `${sinAct[i].cveMateria} - ${sinAct[i].materia}`, ant: sinAnt[i].secuencia, act: sinAct[i].secuencia, fechaMov: ahoraMov });
         }
         for (let i = pares; i < sinAnt.length; i++) {
-          dataMovimientos.push({ tipo: 'BAJA', etiqueta: 'Baja de Materia', boleta: sinAnt[i].boleta, alumno: sinAnt[i].nombreAlumno, jefatura: sinAnt[i].jefatura, materia: `${sinAnt[i].cveMateria} - ${sinAnt[i].materia}`, ant: sinAnt[i].secuencia, act: '—' });
+          dataMovimientos.push({ tipo: 'BAJA', etiqueta: 'Baja de Materia', boleta: sinAnt[i].boleta, alumno: sinAnt[i].nombreAlumno, jefatura: sinAnt[i].jefatura, materia: `${sinAnt[i].cveMateria} - ${sinAnt[i].materia}`, ant: sinAnt[i].secuencia, act: '—', fechaMov: ahoraMov });
         }
         for (let i = pares; i < sinAct.length; i++) {
-          dataMovimientos.push({ tipo: 'ALTA', etiqueta: 'Alta de Materia', boleta: sinAct[i].boleta, alumno: sinAct[i].nombreAlumno, jefatura: sinAct[i].jefatura, materia: `${sinAct[i].cveMateria} - ${sinAct[i].materia}`, ant: '—', act: sinAct[i].secuencia });
+          dataMovimientos.push({ tipo: 'ALTA', etiqueta: 'Alta de Materia', boleta: sinAct[i].boleta, alumno: sinAct[i].nombreAlumno, jefatura: sinAct[i].jefatura, materia: `${sinAct[i].cveMateria} - ${sinAct[i].materia}`, ant: '—', act: sinAct[i].secuencia, fechaMov: ahoraMov });
         }
       });
 
-      fechaDeteccionMov = formatearFechaHoraActual();
       actualizarInfoCortesMovimientos();
     }
 
@@ -2276,8 +2278,9 @@
           <td class="px-3 py-2">${m.materia}</td>
           <td class="px-3 py-2 font-mono text-slate-500">${m.ant}</td>
           <td class="px-3 py-2 font-mono font-bold">${m.act}</td>
+          <td class="px-3 py-2 font-mono text-[11px] text-slate-500">${m.fechaMov || fechaDeteccionMov || '—'}</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Sin movimientos registrados.</td></tr>';
+      }).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Sin movimientos registrados.</td></tr>';
     }
 
     function renderConciliacion() {

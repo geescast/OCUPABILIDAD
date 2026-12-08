@@ -1492,7 +1492,7 @@
           document.getElementById('badgeAgota').textContent = 'Cargado';
           document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
         } else {
-          const conBoleta = rows.filter(r => String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim() !== '');
+          const conBoleta = rows.filter(r => String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim().toUpperCase() !== '');
           if (conBoleta.length === 0) {
             alert('El archivo seleccionado no contiene columna "Boleta". Asegúrate de subir el Reporte de Horarios por Alumno.');
             return;
@@ -1517,7 +1517,7 @@
       const reader = new FileReader();
       reader.onload = function (e) {
         const rows = leerBufferComoFilas(e.target.result);
-        rawAlumnosAnterior = rows.filter(r => String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim() !== '');
+        rawAlumnosAnterior = rows.filter(r => String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim().toUpperCase() !== '');
         metaCorteAnterior = { name: file.name, loadedAt: fechaCarga };
         guardarEnDB('anterior', { name: file.name, rows: rawAlumnosAnterior, loadedAt: fechaCarga });
         document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${file.name} (${rawAlumnosAnterior.length.toLocaleString()})`;
@@ -1580,7 +1580,7 @@
       const llavesAlumnoMatSecVistas = new Set();
 
       rawAlumnos.forEach(r => {
-        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
+        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim().toUpperCase();
         if (!boleta) return;
         const periodo = String(normalizarColumna(r, ['Periodo_escolar', 'PERIODO_ESCOLAR'])).trim();
         if (periodo && !periodoDetectado) periodoDetectado = periodo;
@@ -2048,15 +2048,16 @@
 
       const mapBoletas = new Map();
       filtrados.forEach(d => {
-        if (!d.boleta) return;
-        if (!mapBoletas.has(d.boleta)) {
-          mapBoletas.set(d.boleta, {
-            boleta: d.boleta, nombreAlumno: d.nombreAlumno,
+        const bolKey = String(d.boleta || '').trim().toUpperCase();
+        if (!bolKey) return;
+        if (!mapBoletas.has(bolKey)) {
+          mapBoletas.set(bolKey, {
+            boleta: bolKey, nombreAlumno: d.nombreAlumno,
             jefaturas: new Set(), planes: new Set(), secuencias: new Set(),
             tieneFB: false, materias: 0, detalleMaterias: []
           });
         }
-        const b = mapBoletas.get(d.boleta);
+        const b = mapBoletas.get(bolKey);
         b.jefaturas.add(d.jefatura);
         b.planes.add(d.plan);
         b.secuencias.add(d.secuencia);
@@ -2089,12 +2090,14 @@
 
       const mapConsReins = new Map();
       filtrados.forEach(d => {
+        const bolKey = String(d.boleta || '').trim().toUpperCase();
+        if (!bolKey) return;
         if (!mapConsReins.has(d.jefatura)) {
           mapConsReins.set(d.jefatura, { jefatura: d.jefatura, unicos: new Set(), fb: new Set(), mat: 0 });
         }
         const c = mapConsReins.get(d.jefatura);
-        c.unicos.add(d.boleta);
-        if (d.formacionBasica) c.fb.add(d.boleta);
+        c.unicos.add(bolKey);
+        if (d.formacionBasica) c.fb.add(bolKey);
         c.mat++;
       });
 
@@ -2114,15 +2117,17 @@
 
       const mapJef = new Map();
       filtrados.forEach(d => {
+        const bolKey = String(d.boleta || '').trim().toUpperCase();
+        if (!bolKey) return;
         const k = `${d.jefatura}|${d.modalidad}|${d.plan}`;
         if (!mapJef.has(k)) {
           mapJef.set(k, { jefatura: d.jefatura, modalidad: d.modalidad, plan: d.plan, all: new Set(), m: new Set(), v: new Set(), x: new Set(), mat: 0 });
         }
         const item = mapJef.get(k);
-        item.all.add(d.boleta);
-        if (d.letraTurno === 'M') item.m.add(d.boleta);
-        else if (d.letraTurno === 'V') item.v.add(d.boleta);
-        else item.x.add(d.boleta);
+        item.all.add(bolKey);
+        if (d.letraTurno === 'M') item.m.add(bolKey);
+        else if (d.letraTurno === 'V') item.v.add(bolKey);
+        else item.x.add(bolKey);
         item.mat++;
       });
 
@@ -2232,7 +2237,7 @@
       const vistos = new Set();
       const mapa = new Map();
       rows.forEach(r => {
-        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
+        const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim().toUpperCase();
         if (!boleta) return;
         const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim().toUpperCase();
         if (!secuencia) return;

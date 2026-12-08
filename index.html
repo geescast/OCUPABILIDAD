@@ -594,24 +594,45 @@
 
     <!-- MÓDULO 4: MOVIMIENTOS ENTRE CORTES -->
     <div id="panel-movimientos" class="tab-panel hidden space-y-5">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 class="text-sm font-bold text-slate-800">Bitácora de Movimientos No Escolarizados: Cambios de Grupo, Altas y Bajas</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Compara un corte anterior contra el corte actual solo para secuencias no escolarizadas (3.er carácter <code class="bg-slate-100 px-1 rounded">X</code>, ej. <code class="bg-slate-100 px-1 rounded">1OX31 → 1OX32</code>).</p>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Bitácora de Movimientos No Escolarizados: Cambios de Grupo, Altas y Bajas</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Compara un corte anterior contra el corte actual solo para secuencias no escolarizadas (3.er carácter <code class="bg-slate-100 px-1 rounded">X</code>, ej. <code class="bg-slate-100 px-1 rounded">1OX31 → 1OX32</code>).</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap no-print">
+            <button onclick="document.getElementById('inputAlumnosAnterior').click()"
+                    class="text-xs font-semibold px-3 py-2 rounded-lg bg-[#6B1D3A] text-white hover:bg-[#54152D] transition flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Cargar Corte Anterior
+            </button>
+            <button onclick="calcularMovimientos(); renderMovimientos();"
+                    class="text-xs font-semibold px-3 py-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Recalcular Movimientos
+            </button>
+            <input type="file" id="inputAlumnosAnterior" accept=".xlsx,.xls,.csv" class="hidden" onchange="procesarCorteAnterior(this.files[0])" />
+            <span id="badgeCorteAnterior" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
+              Corte Anterior: No cargado
+            </span>
+          </div>
         </div>
-        <div class="flex items-center gap-2 flex-wrap no-print">
-          <button onclick="document.getElementById('inputAlumnosAnterior').click()"
-                  class="text-xs font-semibold px-3 py-2 rounded-lg bg-[#6B1D3A] text-white hover:bg-[#54152D] transition flex items-center gap-1.5">
-            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Cargar Corte Anterior
-          </button>
-          <button onclick="calcularMovimientos(); renderMovimientos();"
-                  class="text-xs font-semibold px-3 py-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 transition flex items-center gap-1.5">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Recalcular Movimientos
-          </button>
-          <input type="file" id="inputAlumnosAnterior" accept=".xlsx,.xls,.csv" class="hidden" onchange="procesarCorteAnterior(this.files[0])" />
-          <span id="badgeCorteAnterior" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
-            Corte Anterior: No cargado
-          </span>
+
+        <!-- Barra de Referencia de Fechas y Cortes Comparados -->
+        <div class="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex flex-wrap items-center gap-4">
+            <div>
+              <span class="text-slate-500 font-medium">Corte Anterior:</span>
+              <span id="infoFechaCorteAnterior" class="font-bold text-slate-800 ml-1">Sin cargar</span>
+            </div>
+            <span class="text-slate-400 font-bold">→</span>
+            <div>
+              <span class="text-slate-500 font-medium">Corte Actual:</span>
+              <span id="infoFechaCorteActual" class="font-bold text-slate-800 ml-1">Sin cargar</span>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-600">
+            <span class="text-slate-500">Detección:</span>
+            <span id="infoFechaDeteccionMov" class="font-semibold text-slate-800 ml-1">Pendiente</span>
+          </div>
         </div>
       </div>
 
@@ -734,6 +755,9 @@
     let rawAgota = [];
     let rawAlumnos = [];
     let rawAlumnosAnterior = [];
+    let metaCorteAnterior = { name: '', loadedAt: '' };
+    let metaCorteActual = { name: '', loadedAt: '' };
+    let fechaDeteccionMov = '';
     let dataAgotaProcesada = [];
     let dataAlumnosProcesada = [];
     let dataMovimientos = [];
@@ -776,6 +800,42 @@
       const now = new Date();
       const pad = (n) => String(n).padStart(2, '0');
       return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    }
+
+    function formatearFechaHoraActual() {
+      return new Date().toLocaleString('es-MX');
+    }
+
+    function actualizarInfoCortesMovimientos() {
+      const elAnt = document.getElementById('infoFechaCorteAnterior');
+      const elAct = document.getElementById('infoFechaCorteActual');
+      const elDet = document.getElementById('infoFechaDeteccionMov');
+
+      if (elAnt) {
+        if (metaCorteAnterior.name || rawAlumnosAnterior.length > 0) {
+          const nom = metaCorteAnterior.name || 'Corte Anterior';
+          const fec = metaCorteAnterior.loadedAt ? ` · ${metaCorteAnterior.loadedAt}` : '';
+          elAnt.textContent = `${nom}${fec}`;
+        } else {
+          elAnt.textContent = 'Sin cargar';
+        }
+      }
+
+      if (elAct) {
+        if (metaCorteActual.name || rawAlumnos.length > 0) {
+          const nom = metaCorteActual.name || 'Horarios por Alumno';
+          const fec = metaCorteActual.loadedAt ? ` · ${metaCorteActual.loadedAt}` : '';
+          elAct.textContent = `${nom}${fec}`;
+        } else if (timestampCorte) {
+          elAct.textContent = `Corte Publicado · ${timestampCorte}`;
+        } else {
+          elAct.textContent = 'Sin cargar';
+        }
+      }
+
+      if (elDet) {
+        elDet.textContent = fechaDeteccionMov || 'Pendiente';
+      }
     }
 
     function esSecuenciaNoEscolarizadaX(secuencia) {
@@ -894,6 +954,9 @@
         tx.objectStore(STORE_NAME).clear();
       } catch (e) {}
       rawAgota = []; rawAlumnos = []; rawAlumnosAnterior = []; resumenNubeAplicado = null; boletasExpandidas.clear();
+      metaCorteAnterior = { name: '', loadedAt: '' };
+      metaCorteActual = { name: '', loadedAt: '' };
+      fechaDeteccionMov = '';
       document.getElementById('statusAgotaTitle').textContent = 'Seleccionar Agota (.xlsx / .csv)';
       document.getElementById('badgeAgota').textContent = 'Pendiente';
       document.getElementById('badgeAgota').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 text-slate-700 shrink-0';
@@ -903,6 +966,7 @@
       document.getElementById('badgeCorteAnterior').textContent = 'Corte Anterior: No cargado';
       document.getElementById('bannerConsultaJefatura').classList.add('hidden');
       document.getElementById('panelCargaArchivos').classList.remove('hidden');
+      actualizarInfoCortesMovimientos();
       recalcularTodo();
     }
 
@@ -965,7 +1029,7 @@
       });
 
       return {
-        publicadoEn: new Date().toLocaleString('es-MX'),
+        publicadoEn: formatearFechaHoraActual(),
         periodo: periodoText,
         kpis: {
           grupos: dataAgotaProcesada.length,
@@ -1036,6 +1100,7 @@
       document.getElementById('panelCargaArchivos').classList.add('hidden');
 
       actualizarFiltros();
+      actualizarInfoCortesMovimientos();
 
       if (dataAgotaProcesada.length > 0) {
         renderOcupabilidad();
@@ -1250,6 +1315,7 @@
         }
         if (savedAlumnos?.rows?.length > 0) {
           rawAlumnos = savedAlumnos.rows;
+          metaCorteActual = { name: savedAlumnos.name || 'Horarios por Alumno', loadedAt: savedAlumnos.loadedAt || '' };
           document.getElementById('statusAlumnosTitle').textContent = savedAlumnos.name || 'Alumnos (Guardado)';
           document.getElementById('statusAlumnosSub').textContent = `${rawAlumnos.length.toLocaleString()} registros restaurados`;
           document.getElementById('badgeAlumnos').textContent = 'Guardado';
@@ -1257,8 +1323,10 @@
         }
         if (savedAnterior?.rows?.length > 0) {
           rawAlumnosAnterior = savedAnterior.rows;
+          metaCorteAnterior = { name: savedAnterior.name || 'Corte Anterior', loadedAt: savedAnterior.loadedAt || '' };
           document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${savedAnterior.name} (${rawAlumnosAnterior.length.toLocaleString()})`;
         }
+        actualizarInfoCortesMovimientos();
         recalcularTodo();
         return;
       }
@@ -1279,6 +1347,7 @@
 
       document.getElementById('badgePeriodo').textContent = 'Periodo: Sin cargar';
       document.getElementById('tbodyConsolidadoJefaturaOcu').innerHTML = '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Aún no hay corte publicado en Firestore. Carga los reportes SAES y pulsa "Publicar Corte en Nube".</td></tr>';
+      actualizarInfoCortesMovimientos();
     }
 
     function guardarPreferenciasYRecalcular() {
@@ -1377,12 +1446,13 @@
     function procesarArchivo(file, tipo) {
       if (!file) return;
       resumenNubeAplicado = null;
+      const fechaCarga = formatearFechaHoraActual();
       const reader = new FileReader();
       reader.onload = function (e) {
         const rows = leerBufferComoFilas(e.target.result);
         if (tipo === 'agota') {
           rawAgota = rows;
-          guardarEnDB('agota', { name: file.name, rows });
+          guardarEnDB('agota', { name: file.name, rows, loadedAt: fechaCarga });
           document.getElementById('statusAgotaTitle').textContent = file.name;
           document.getElementById('statusAgotaSub').textContent = `${rows.length.toLocaleString()} filas cargadas y guardadas`;
           document.getElementById('badgeAgota').textContent = 'Cargado';
@@ -1394,11 +1464,13 @@
             return;
           }
           rawAlumnos = conBoleta;
-          guardarEnDB('alumnos', { name: file.name, rows: rawAlumnos });
+          metaCorteActual = { name: file.name, loadedAt: fechaCarga };
+          guardarEnDB('alumnos', { name: file.name, rows: rawAlumnos, loadedAt: fechaCarga });
           document.getElementById('statusAlumnosTitle').textContent = file.name;
           document.getElementById('statusAlumnosSub').textContent = `${rawAlumnos.length.toLocaleString()} registros cargados y guardados`;
           document.getElementById('badgeAlumnos').textContent = 'Cargado';
           document.getElementById('badgeAlumnos').className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 shrink-0';
+          actualizarInfoCortesMovimientos();
         }
         recalcularTodo();
       };
@@ -1407,12 +1479,15 @@
 
     function procesarCorteAnterior(file) {
       if (!file) return;
+      const fechaCarga = formatearFechaHoraActual();
       const reader = new FileReader();
       reader.onload = function (e) {
         const rows = leerBufferComoFilas(e.target.result);
         rawAlumnosAnterior = rows.filter(r => String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim() !== '');
-        guardarEnDB('anterior', { name: file.name, rows: rawAlumnosAnterior });
+        metaCorteAnterior = { name: file.name, loadedAt: fechaCarga };
+        guardarEnDB('anterior', { name: file.name, rows: rawAlumnosAnterior, loadedAt: fechaCarga });
         document.getElementById('badgeCorteAnterior').textContent = `Anterior: ${file.name} (${rawAlumnosAnterior.length.toLocaleString()})`;
+        actualizarInfoCortesMovimientos();
         calcularMovimientos();
         renderMovimientos();
       };
@@ -1518,6 +1593,7 @@
       document.getElementById('kpiReinsOmitidas20').textContent = `${dataAlumnosProcesada.length.toLocaleString()} inscripciones netas`;
 
       actualizarFiltros();
+      actualizarInfoCortesMovimientos();
       renderOcupabilidad();
       renderReinscripciones();
       renderNivelacion();
@@ -1761,7 +1837,10 @@
         Jefatura: m.jefatura || '',
         Materia: m.materia || '',
         Grupo_Anterior: m.ant || '',
-        Grupo_Actual: m.act || ''
+        Grupo_Actual: m.act || '',
+        Corte_Anterior: metaCorteAnterior.name || '',
+        Corte_Actual: metaCorteActual.name || '',
+        Fecha_Deteccion: fechaDeteccionMov || ''
       }));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filasMov), 'Movimientos_UTEYCV');
 
@@ -2124,7 +2203,6 @@
         const boleta = String(normalizarColumna(r, ['Boleta', 'BOLETA'])).trim();
         if (!boleta) return;
         const secuencia = String(normalizarColumna(r, ['Secuencia', 'SECUENCIA'])).trim().toUpperCase();
-        // Solo secuencias de Modalidad No Escolarizada (3.er carácter 'X')
         if (!esSecuenciaNoEscolarizadaX(secuencia)) return;
         const nombreAlumno = String(normalizarColumna(r, ['NombreAlumno', 'NOMBREALUMNO'])).trim();
         const carrera = limpiarNombreCarrera(normalizarColumna(r, ['Carrera', 'CARRERA']));
@@ -2144,7 +2222,10 @@
 
     function calcularMovimientos() {
       dataMovimientos = [];
-      if (rawAlumnosAnterior.length === 0 || rawAlumnos.length === 0) return;
+      if (rawAlumnosAnterior.length === 0 || rawAlumnos.length === 0) {
+        actualizarInfoCortesMovimientos();
+        return;
+      }
       const ant = prepararCorte(rawAlumnosAnterior);
       const act = prepararCorte(rawAlumnos);
       const llaves = new Set([...ant.keys(), ...act.keys()]);
@@ -2171,9 +2252,13 @@
           dataMovimientos.push({ tipo: 'ALTA', etiqueta: 'Alta de Materia', boleta: sinAct[i].boleta, alumno: sinAct[i].nombreAlumno, jefatura: sinAct[i].jefatura, materia: `${sinAct[i].cveMateria} - ${sinAct[i].materia}`, ant: '—', act: sinAct[i].secuencia });
         }
       });
+
+      fechaDeteccionMov = formatearFechaHoraActual();
+      actualizarInfoCortesMovimientos();
     }
 
     function renderMovimientos() {
+      actualizarInfoCortesMovimientos();
       document.getElementById('kpiMovCambios').textContent = dataMovimientos.filter(m => m.tipo === 'CAMBIO_GRUPO').length.toLocaleString();
       document.getElementById('kpiMovAltas').textContent = dataMovimientos.filter(m => m.tipo === 'ALTA').length.toLocaleString();
       document.getElementById('kpiMovBajas').textContent = dataMovimientos.filter(m => m.tipo === 'BAJA').length.toLocaleString();

@@ -380,6 +380,35 @@
         </div>
       </div>
 
+      <!-- Estadística de Matrícula Única por Carrera (Modalidad No Escolarizada · Sin 20%) -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+        <div class="px-4 py-3 border-b border-slate-200 bg-indigo-50/60 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Estadística de Matrícula Única No Escolarizada por Carrera (Sin 20%)</h2>
+            <p class="text-xs text-slate-500">Total de alumnos únicos (boletas distintas) inscritos por programa académico en modalidad no escolarizada (3.er carácter X), incluyendo quienes cursan Formación Básica</p>
+          </div>
+          <span id="badgeTotalUnicosNoEsc" class="text-xs font-bold px-3 py-1 rounded-full bg-[#6B1D3A] text-white">
+            Total No Escolarizada: 0 alumnos únicos
+          </span>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('estNoEsc', 'carrera', 'text')">Carrera <span id="sort-estNoEsc-carrera"></span></th>
+                <th class="px-3 py-2.5 sortable" onclick="ordenarTabla('estNoEsc', 'planesStr', 'text')">Planes <span id="sort-estNoEsc-planesStr"></span></th>
+                <th class="px-3 py-2.5 text-right bg-rose-50/70 ipn-text-guinda sortable" onclick="ordenarTabla('estNoEsc', 'unicos', 'num')">Alumnos Únicos <span id="sort-estNoEsc-unicos"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('estNoEsc', 'materias', 'num')">Inscripciones Netas <span id="sort-estNoEsc-materias"></span></th>
+                <th class="px-3 py-2.5 text-right sortable" onclick="ordenarTabla('estNoEsc', 'promedio', 'num')">Carga Promedio <span id="sort-estNoEsc-promedio"></span></th>
+              </tr>
+            </thead>
+            <tbody id="tbodyEstadisticaNoEscCarrera" class="divide-y divide-slate-100">
+              <tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Sin datos cargados.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Filtro por Modalidad y Reporte Detallado de Reinscripciones (sin registros del 20%) -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-rose-50/50 flex flex-wrap items-center justify-between gap-3">
@@ -790,6 +819,7 @@
     let resumenAlumnosGlobal = [];
     let ultimoListadoNivelacion = [];
     let ultimoReporteDetalladoReins = [];
+    let estadisticaNoEscCarreraGlobal = [];
     let boletasExpandidas = new Set();
     let nombreJefaturaFB = 'Jefatura de Formación Básica';
     let timestampCorte = '';
@@ -801,6 +831,7 @@
       detOcu: { col: null, dir: 'desc', tipo: 'num' },
       consReins: { col: null, dir: 'desc', tipo: 'num' },
       desgReins: { col: null, dir: 'asc', tipo: 'text' },
+      estNoEsc: { col: 'unicos', dir: 'desc', tipo: 'num' },
       repReins: { col: null, dir: 'asc', tipo: 'text' },
       alumnos: { col: null, dir: 'asc', tipo: 'text' },
       nivelacion: { col: 'inscritosBaja', dir: 'asc', tipo: 'num' },
@@ -938,6 +969,8 @@
         renderOcupabilidad();
       } else if (tablaKey === 'consReins' || tablaKey === 'desgReins') {
         renderReinscripciones();
+      } else if (tablaKey === 'estNoEsc') {
+        renderEstadisticaNoEscCarrera();
       } else if (tablaKey === 'repReins') {
         renderReporteDetalladoReins();
       } else if (tablaKey === 'alumnos') {
@@ -1086,6 +1119,7 @@
           jefatura: f.jefatura, modalidad: f.modalidad, plan: f.plan,
           m: f.m.size, v: f.v.size, x: f.x.size, all: f.all.size, mat: f.mat
         })),
+        estadisticaNoEscCarrera: estadisticaNoEscCarreraGlobal,
         movimientosCount: {
           cambios: dataMovimientos.filter(m => m.tipo === 'CAMBIO_GRUPO').length,
           altas: dataMovimientos.filter(m => m.tipo === 'ALTA').length,
@@ -1238,6 +1272,11 @@
 
     function pintarTablasReinscripcionesDesdeNube(res) {
       if (!res) return;
+      if (Array.isArray(res.estadisticaNoEscCarrera)) {
+        estadisticaNoEscCarreraGlobal = res.estadisticaNoEscCarrera;
+        pintarTablaEstadisticaNoEsc(estadisticaNoEscCarreraGlobal);
+      }
+
       const modReins = document.getElementById('filReinsModalidad').value;
       const desgFiltrado = ordenarArreglo((res.desgloseReins || []).filter(f => modReins === 'TODAS' || f.modalidad === modReins), 'desgReins');
       actualizarIndicadoresOrden('desgReins');
@@ -2029,7 +2068,80 @@
       renderTablaAlumnos();
     }
 
+    function pintarTablaEstadisticaNoEsc(lista) {
+      const ordenados = ordenarArreglo(lista, 'estNoEsc');
+      actualizarIndicadoresOrden('estNoEsc');
+
+      const totalUnicosNoEsc = new Set(
+        dataAlumnosProcesada
+          .filter(d => d.modalidad === 'NO ESCOLARIZADA')
+          .map(d => String(d.boleta || '').trim().toUpperCase())
+          .filter(Boolean)
+      ).size || ordenados.reduce((acc, r) => acc + (r.unicos || 0), 0);
+
+      const badgeTotal = document.getElementById('badgeTotalUnicosNoEsc');
+      if (badgeTotal) {
+        badgeTotal.textContent = `Total No Escolarizada: ${totalUnicosNoEsc.toLocaleString()} alumnos únicos`;
+      }
+
+      const tbody = document.getElementById('tbodyEstadisticaNoEscCarrera');
+      if (!tbody) return;
+      if (ordenados.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Sin datos de modalidad no escolarizada cargados.</td></tr>';
+        return;
+      }
+
+      const totMat = ordenados.reduce((acc, r) => acc + (r.materias || 0), 0);
+      const promTot = totalUnicosNoEsc > 0 ? (totMat / totalUnicosNoEsc).toFixed(2) : '0.00';
+
+      tbody.innerHTML = ordenados.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold text-slate-800">${r.carrera}</td>
+          <td class="px-3 py-2 font-mono text-slate-600">${r.planesStr}</td>
+          <td class="px-3 py-2 text-right font-mono font-extrabold bg-rose-50/50 ipn-text-guinda">${(r.unicos || 0).toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono">${(r.materias || 0).toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono text-blue-700 font-semibold">${Number(r.promedio || 0).toFixed(2)}</td>
+        </tr>
+      `).join('') + `
+        <tr class="bg-slate-100 font-extrabold border-t-2 border-slate-300">
+          <td class="px-3 py-2 text-slate-900">TOTAL MODALIDAD NO ESCOLARIZADA</td>
+          <td class="px-3 py-2 font-mono text-slate-600">Todos</td>
+          <td class="px-3 py-2 text-right font-mono ipn-text-guinda">${totalUnicosNoEsc.toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono">${totMat.toLocaleString()}</td>
+          <td class="px-3 py-2 text-right font-mono text-blue-700">${promTot}</td>
+        </tr>
+      `;
+    }
+
+    function renderEstadisticaNoEscCarrera() {
+      const soloNoEsc = dataAlumnosProcesada.filter(d => d.modalidad === 'NO ESCOLARIZADA');
+      const mapCar = new Map();
+      soloNoEsc.forEach(d => {
+        const bolKey = String(d.boleta || '').trim().toUpperCase();
+        if (!bolKey) return;
+        const car = d.carrera || 'SIN CARRERA';
+        if (!mapCar.has(car)) {
+          mapCar.set(car, { carrera: car, planes: new Set(), unicos: new Set(), materias: 0 });
+        }
+        const it = mapCar.get(car);
+        it.planes.add(d.plan);
+        it.unicos.add(bolKey);
+        it.materias++;
+      });
+
+      estadisticaNoEscCarreraGlobal = Array.from(mapCar.values()).map(it => ({
+        carrera: it.carrera,
+        planesStr: Array.from(it.planes).sort((a, b) => Number(a) - Number(b)).join(', '),
+        unicos: it.unicos.size,
+        materias: it.materias,
+        promedio: it.unicos.size > 0 ? Number((it.materias / it.unicos.size).toFixed(2)) : 0
+      }));
+
+      pintarTablaEstadisticaNoEsc(estadisticaNoEscCarreraGlobal);
+    }
+
     function renderReinscripciones() {
+      renderEstadisticaNoEscCarrera();
       renderReporteDetalladoReins();
 
       if (dataAlumnosProcesada.length === 0) {
@@ -2481,6 +2593,15 @@
           Materia: d.materia, Nombre_Materia: d.nombreMateria, Publicar_en_web: d.publicadoWeb,
           Cupo: d.cupo, Inscritos: d.inscritos, Porcentaje_Ocup: Number(d.pctOcup.toFixed(1))
         }))), 'Ocupabilidad');
+      }
+      if (estadisticaNoEscCarreraGlobal.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(estadisticaNoEscCarreraGlobal.map(e => ({
+          Carrera: e.carrera,
+          Planes: e.planesStr,
+          Alumnos_Unicos_No_Esc: e.unicos,
+          Inscripciones_Netas: e.materias,
+          Carga_Promedio: e.promedio
+        }))), 'Estadistica_No_Escolarizada');
       }
       if (ultimoReporteDetalladoReins.length > 0) {
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ultimoReporteDetalladoReins.map(d => ({
